@@ -75,8 +75,8 @@ Para importar muitas cartas de uma vez:
 
 ```bash
 # 1. Prepare seu arquivo CSV (veja template_import.csv)
-# 2. Execute o script de importação
-python import_cards.py seu_arquivo.csv
+# 2. Execute o script de importação (localizado em outros/)
+python outros\import_cards.py seu_arquivo.csv
 ```
 
 Veja [README_IMPORT.md](README_IMPORT.md) para documentação completa.
@@ -85,13 +85,36 @@ Veja [README_IMPORT.md](README_IMPORT.md) para documentação completa.
 
 ```
 tcgCollection/
-├── app.py              # Servidor principal
-├── database.py         # Configuração do banco de dados
-├── models.py           # Modelos de dados
-├── requirements.txt    # Dependências
-├── static/            # Arquivos estáticos (CSS, JS, imagens)
-├── templates/         # Templates HTML
-└── instance/          # Banco de dados (gerado automaticamente)
+├── app.py                      # Servidor principal Flask
+├── models.py                   # Modelos de dados SQLAlchemy
+├── requirements.txt            # Dependências Python
+├── README.md                   # Este arquivo
+├── API_DOCS.md                 # Documentação da API REST
+├── GUIA_DE_USO.md              # Guia de uso completo
+├── GUIA_ORICA_RAPIDO.md        # Guia rápido Oricas
+├── GUIA_RAPIDO_IMPORT_ORICA.md # Guia importação Oricas
+├── README_IMAGES.md            # Sistema de imagens
+├── README_IMPORT.md            # Sistema de importação CSV
+├── README_IMPORT_ORICA.md      # Importação de Oricas
+├── README_ORICA.md             # Documentação Oricas
+├── GIT_COMMANDS.md             # Comandos Git úteis
+├── template_import.csv         # Template importação padrão
+├── template_import_orica.csv   # Template importação Orica
+├── exemplo_import.csv          # Exemplo de importação
+├── static/                     # Arquivos estáticos (CSS, JS, imagens)
+├── templates/                  # Templates HTML Jinja2
+├── instance/                   # Banco de dados SQLite (auto-gerado)
+└── outros/                     # Scripts auxiliares e utilitários
+    ├── README.md               # Documentação dos scripts
+    ├── check_*.py              # Scripts de verificação
+    ├── clear_*.py              # Scripts de limpeza
+    ├── debug_*.py              # Scripts de debug
+    ├── fetch_*.py              # Scripts de fetch de imagens
+    ├── fix_*.py                # Scripts de correção
+    ├── migrate_*.py            # Scripts de migração de DB
+    ├── test_*.py, test_*.js    # Scripts de teste
+    ├── import_cards.py         # Importador CSV
+    └── restore_orica_images.py # Restauração de imagens
 ```
 
 ## 📝 Licença

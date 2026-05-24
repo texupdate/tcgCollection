@@ -53,6 +53,10 @@
                     <label for="collection-total">Total de Cartas:</label>
                     <input type="number" id="collection-total" min="0" value="0">
                 </div>
+                <div class="form-group">
+                    <label for="collection-serie">Série:</label>
+                    <input type="number" id="collection-serie" min="1" max="14" value="1" placeholder="Ex: 1">
+                </div>
                 <button type="submit" class="btn btn-primary">Criar Coleção</button>
             </form>
         </div>
@@ -89,7 +93,8 @@
             const data = {
                 name: document.getElementById('collection-name').value,
                 description: document.getElementById('collection-desc').value,
-                total_cards: parseInt(document.getElementById('collection-total').value) || 0
+                total_cards: parseInt(document.getElementById('collection-total').value) || 0,
+                serie: parseInt(document.getElementById('collection-serie').value) || 1
             };
 
             try {
@@ -154,43 +159,75 @@
             const container = document.getElementById('collections-list');
             const collections = allCollections;
 
-                container.innerHTML = collections.map(col => {
-                    // Construir caminho da imagem baseado no nome da coleção
+            // Agrupar por série
+            const groupedBySerie = {};
+            collections.forEach(col => {
+                const serie = col.serie || 1;
+                if (!groupedBySerie[serie]) {
+                    groupedBySerie[serie] = [];
+                }
+                groupedBySerie[serie].push(col);
+            });
+
+            // Ordenar as séries
+            const sortedSeries = Object.keys(groupedBySerie).sort((a, b) => parseInt(a) - parseInt(b));
+
+            // Renderizar cada série
+            let html = '';
+            sortedSeries.forEach(serie => {
+                const serieCollections = groupedBySerie[serie];
+                
+                html += `
+                    <div class="serie-section">
+                        <h3 class="serie-header">📚 Série ${serie} (${serieCollections.length} coleções)</h3>
+                        <div class="collections-grid">
+                `;
+                
+                serieCollections.forEach(col => {
                     const collectionImagePath = `/static/collection_bkg/${col.name}.jpg`;
                     
-                    return `
-                    <div class="collection-card" onclick="viewCollection('${encodeURIComponent(col.name)}')">
-                        <div class="collection-icon-img">
-                            <img src="${collectionImagePath}" 
-                                 alt="${col.name}" 
-                                 onerror="this.onerror=null; this.parentElement.innerHTML='📁';">
+                    html += `
+                        <div class="collection-card" onclick="viewCollection('${encodeURIComponent(col.name)}')">
+                            <div class="collection-icon-img">
+                                <img src="${collectionImagePath}" 
+                                     alt="${col.name}" 
+                                     onerror="this.onerror=null; this.parentElement.innerHTML='📁';">
+                            </div>
+                            <h3>${col.name}</h3>
+                            <p title="${col.description || 'Sem descrição'}">${col.description ? (col.description.length > 200 ? col.description.substring(0, 200) + '...' : col.description) : 'Sem descrição'}</p>
+                            
+                            <!-- Estatísticas da Coleção -->
+                            <div class="collection-detailed-stats">
+                                <h4>Estatísticas da Coleção</h4>
+                                <div class="stat-row">
+                                    <span>📦 Total de Cartas:</span>
+                                    <span class="stat-value">${col.total_cards}</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span>✅ Cartas que Possuo:</span>
+                                    <span class="stat-value">${col.ownedCards}</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span>📈 Completude:</span>
+                                    <span class="stat-value stat-highlight">${col.completionRate}%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="collection-actions" onclick="event.stopPropagation()">
+                                <button onclick="editCollection(${col.id})" class="btn-edit">✏️</button>
+                                <button onclick="deleteCollection(${col.id}, '${col.name}')" class="btn-delete">🗑️</button>
+                            </div>
                         </div>
-                        <h3>${col.name}</h3>
-                        <p title="${col.description || 'Sem descrição'}">${col.description ? (col.description.length > 200 ? col.description.substring(0, 200) + '...' : col.description) : 'Sem descrição'}</p>
-                        
-                        <!-- Estatísticas da Coleção -->
-                        <div class="collection-detailed-stats">
-                            <h4>Estatísticas da Coleção</h4>
-                            <div class="stat-row">
-                                <span>📦 Total de Cartas:</span>
-                                <span class="stat-value">${col.total_cards}</span>
-                            </div>
-                            <div class="stat-row">
-                                <span>✅ Cartas que Possuo:</span>
-                                <span class="stat-value">${col.ownedCards}</span>
-                            </div>
-                            <div class="stat-row">
-                                <span>📈 Completude:</span>
-                                <span class="stat-value stat-highlight">${col.completionRate}%</span>
-                            </div>
-                        </div>
-                        
-                        <div class="collection-actions" onclick="event.stopPropagation()">
-                            <button onclick="editCollection(${col.id})" class="btn-edit">✏️</button>
-                            <button onclick="deleteCollection(${col.id}, '${col.name}')" class="btn-delete">🗑️</button>
+                    `;
+                });
+                
+                html += `
                         </div>
                     </div>
-                `}).join('');
+                `;
+            });
+
+            container.innerHTML = html;
         }
 
         // Ordenar coleções
@@ -232,7 +269,7 @@
             if (!collection) return;
             
             // Mostrar informações atuais antes de editar
-            const confirmEdit = confirm(`Editar coleção "${collection.name}"?\n\nVocê será solicitado a fornecer:\n1. Nome da coleção\n2. Descrição\n3. Total de cartas`);
+            const confirmEdit = confirm(`Editar coleção "${collection.name}"?\n\nVocê será solicitado a fornecer:\n1. Nome da coleção\n2. Descrição\n3. Total de cartas\n4. Série`);
             if (!confirmEdit) return;
             
             const newName = prompt('1️⃣ NOME da Coleção:', collection.name);
@@ -244,6 +281,9 @@
             const newTotal = prompt('3️⃣ TOTAL de Cartas:', collection.total_cards);
             if (newTotal === null) return; // Cancelou
             
+            const newSerie = prompt('4️⃣ SÉRIE (1-14):', collection.serie || 1);
+            if (newSerie === null) return; // Cancelou
+            
             try {
                 const response = await fetch(`/api/collections/${id}`, {
                     method: 'PUT',
@@ -251,7 +291,8 @@
                     body: JSON.stringify({
                         name: newName.trim(),
                         description: newDescription.trim(),
-                        total_cards: parseInt(newTotal)
+                        total_cards: parseInt(newTotal),
+                        serie: parseInt(newSerie) || 1
                     })
                 });
                 

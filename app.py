@@ -71,7 +71,8 @@ def add_collection():
     new_collection = Collection(
         name=data.get('name'),
         description=data.get('description'),
-        total_cards=data.get('total_cards', 0)
+        total_cards=data.get('total_cards', 0),
+        serie=data.get('serie', 1)
     )
     
     db.session.add(new_collection)
@@ -88,6 +89,7 @@ def update_collection(collection_id):
     collection.name = data.get('name', collection.name)
     collection.description = data.get('description', collection.description)
     collection.total_cards = data.get('total_cards', collection.total_cards)
+    collection.serie = data.get('serie', collection.serie)
     collection.notes = data.get('notes', collection.notes)
     
     db.session.commit()

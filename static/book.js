@@ -9,6 +9,28 @@ let searchTerm = '';
 const CARDS_FIRST_PAGE = 9; // Primeira página (direita) tem 9 cartas
 const CARDS_PER_PAGE = 18; // Páginas seguintes tem 18 cartas (9 + 9)
 
+// Salvar estado da página no localStorage (específico por coleção)
+function savePageState() {
+    if (currentCollectionName) {
+        const key = `tcg_page_${currentCollectionName}`;
+        localStorage.setItem(key, currentPage.toString());
+    }
+}
+
+// Carregar estado da página do localStorage (específico por coleção)
+function loadPageState() {
+    if (currentCollectionName) {
+        const key = `tcg_page_${currentCollectionName}`;
+        const savedPage = localStorage.getItem(key);
+        if (savedPage !== null) {
+            currentPage = parseInt(savedPage);
+            console.log(`📖 Página restaurada: ${currentPage + 1} (coleção ${currentCollectionName})`);
+        } else {
+            currentPage = 0;
+        }
+    }
+}
+
 // Carrega as coleções ao iniciar
 window.addEventListener('DOMContentLoaded', () => {
     console.log('🚀 Página carregada, iniciando...');
@@ -125,7 +147,7 @@ function updateCollectionHeader(collectionName) {
     
     // Atualizar imagem da coleção (esquerda)
     const collectionLogoImg = document.getElementById('collectionLogoImg');
-    const collectionImagePath = `/static/collection_bkg/${collectionName}.png`;
+    const collectionImagePath = `/static/collection_bkg/${collectionName}.jpg`;
     collectionLogoImg.src = collectionImagePath;
     collectionLogoImg.style.display = 'block';
     collectionLogoImg.onerror = function() {

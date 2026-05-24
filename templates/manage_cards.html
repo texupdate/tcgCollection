@@ -267,6 +267,13 @@
         // Inicializar
         loadCollections();
         loadCards();
+        
+        // Adicionar listener para Enter no campo de busca
+        document.getElementById('filter-search').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                loadCards();
+            }
+        });
     </script>
 
     <style>
