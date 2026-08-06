@@ -8,11 +8,6 @@
 </head>
 <body>
     <div class="header">
-        <!-- Imagem da Coleção (Esquerda) -->
-        <div class="collection-logo" id="collectionLogo">
-            <img src="/static/viewer_bkg.png" alt="Logo" id="collectionLogoImg" style="display: none;">
-        </div>
-        
         <!-- Título Central -->
         <div class="header-center">
             <div class="title-with-logo">
@@ -26,6 +21,7 @@
                 <input type="text" id="searchInput" placeholder="🔍 Buscar carta por nome..." oninput="filterBySearch()">
                 <a href="/" class="btn btn-manage">🏠 Menu Principal</a>
                 <a href="/manage_collections" class="btn btn-manage">📁 Gerenciar Coleções</a>
+                <a href="/manage_cards" class="btn btn-manage">🃏 Gerenciar Cartas</a>
             </div>
         </div>
         
@@ -47,8 +43,12 @@
         </div>
     </div>
 
-    <div class="book-container" id="bookContainer">
-        <div class="book">
+    <div class="viewer-layout">
+        <aside class="collection-side-panel" id="prevCollectionsPanel" aria-label="Coleções anteriores"></aside>
+
+        <div class="viewer-main">
+            <div class="book-container" id="bookContainer">
+                <div class="book">
             <!-- Primeira Folha - Página Esquerda: Estatísticas e Anotações -->
             <div class="page left-page stats-page" id="statsPage">
                 <div class="page-header">
@@ -58,7 +58,12 @@
                 <!-- Descrição da Coleção -->
                 <div class="description-content" id="descriptionContent" style="display: none;">
                     <h3>📝 Descrição</h3>
-                    <p id="collectionDescription">Sem descrição</p>
+                    <div class="description-layout">
+                        <div class="description-logo" id="collectionLogo">
+                            <img src="/static/viewer_bkg.png" alt="Logo da Coleção" id="collectionLogoImg" style="display: none;">
+                        </div>
+                        <p id="collectionDescription">Sem descrição</p>
+                    </div>
                 </div>
 
                 <!-- Estatísticas -->
@@ -148,20 +153,41 @@
                     <div class="card-slot" data-slot="27"></div>
                 </div>
             </div>
+                </div>
+            </div>
+
+            <div class="navigation">
+                <div class="nav-side nav-side-left">
+                    <button id="firstBtn" onclick="firstPage()" class="nav-btn">⏮️ Primeira</button>
+                    <button id="prevBtn" onclick="previousPage()" class="nav-btn">⬅️ Anterior</button>
+                </div>
+                <span class="page-info" id="pageInfo">Cartas 1-18 de 0</span>
+                <div class="nav-side nav-side-right">
+                    <button id="nextBtn" onclick="nextPage()" class="nav-btn">Próxima ➡️</button>
+                    <button id="lastBtn" onclick="lastPage()" class="nav-btn">Última ⏭️</button>
+                </div>
+            </div>
+
+            <div class="empty-state" id="emptyState" style="display: none;">
+                <h2>📚 Nenhuma coleção selecionada</h2>
+                <p>Selecione uma coleção acima ou <a href="/manage">crie uma nova coleção</a> para começar!</p>
+            </div>
         </div>
+
+        <aside class="collection-side-panel" id="nextCollectionsPanel" aria-label="Próximas coleções"></aside>
     </div>
 
-    <div class="navigation">
-        <button id="firstBtn" onclick="firstPage()" class="nav-btn">⏮️ Primeira</button>
-        <button id="prevBtn" onclick="previousPage()" class="nav-btn">⬅️ Anterior</button>
-        <span class="page-info" id="pageInfo">Cartas 1-18 de 0</span>
-        <button id="nextBtn" onclick="nextPage()" class="nav-btn">Próxima ➡️</button>
-        <button id="lastBtn" onclick="lastPage()" class="nav-btn">Última ⏭️</button>
-    </div>
-
-    <div class="empty-state" id="emptyState" style="display: none;">
-        <h2>📚 Nenhuma coleção selecionada</h2>
-        <p>Selecione uma coleção acima ou <a href="/manage">crie uma nova coleção</a> para começar!</p>
+    <div id="cardZoomModal" class="card-zoom-modal" style="display: none;" onclick="closeCardZoom()">
+        <div class="card-zoom-dialog" onclick="event.stopPropagation()">
+            <button class="card-zoom-close" onclick="closeCardZoom()" aria-label="Fechar visualização">✕</button>
+            <div class="card-zoom-header">
+                <span id="cardZoomTitle">Carta</span>
+            </div>
+            <div class="card-zoom-body">
+                <img id="cardZoomImage" src="" alt="Visualização ampliada da carta">
+            </div>
+            <div class="card-zoom-actions" id="cardZoomActions"></div>
+        </div>
     </div>
 
     <script src="{{ url_for('static', filename='book.js') }}"></script>

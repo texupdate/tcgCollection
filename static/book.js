@@ -6,8 +6,94 @@ let allCards = [];
 let minCardNumber = 0;
 let maxCardNumber = 0;
 let searchTerm = '';
+let currentZoomCardId = null;
+let collectionsCache = [];
 const CARDS_FIRST_PAGE = 9; // Primeira página (direita) tem 9 cartas
 const CARDS_PER_PAGE = 18; // Páginas seguintes tem 18 cartas (9 + 9)
+
+function escapeHtml(value) {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function renderSidePanel(panelId, collections, isPrevious) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+
+    if (!collections || collections.length === 0) {
+        panel.innerHTML = '<div class="side-collection-empty"></div><div class="side-collection-empty"></div><div class="side-collection-empty"></div>';
+        return;
+    }
+
+    const list = isPrevious ? [...collections].reverse() : collections;
+
+    panel.innerHTML = list.map((collection) => {
+        const safeName = escapeHtml(collection.name);
+        const encodedName = encodeURIComponent(collection.name);
+        const imageSrc = `/static/collection_bkg/${encodeURIComponent(collection.name)}.jpg`;
+        return `
+            <button class="side-collection-card" type="button" data-collection-name="${encodedName}" onclick="openCollectionByName(decodeURIComponent(this.dataset.collectionName))" title="Abrir coleção ${safeName}">
+                <img src="${imageSrc}" alt="${safeName}" onerror="this.src='/static/viewer_bkg.png'">
+                <span class="side-collection-name">${safeName}</span>
+            </button>
+        `;
+    }).join('');
+
+    if (list.length < 3) {
+        panel.innerHTML += '<div class="side-collection-empty"></div>'.repeat(3 - list.length);
+    }
+}
+
+function updateSideCollections() {
+    const previousPanel = 'prevCollectionsPanel';
+    const nextPanel = 'nextCollectionsPanel';
+
+    if (!collectionsCache.length || !currentCollection) {
+        renderSidePanel(previousPanel, [], true);
+        renderSidePanel(nextPanel, [], false);
+        return;
+    }
+
+    const currentId = parseInt(currentCollection, 10);
+    const currentIndex = collectionsCache.findIndex(c => c.id === currentId);
+
+    if (currentIndex === -1) {
+        renderSidePanel(previousPanel, [], true);
+        renderSidePanel(nextPanel, [], false);
+        return;
+    }
+
+    const previousCollections = collectionsCache.slice(Math.max(0, currentIndex - 3), currentIndex);
+    const nextCollections = collectionsCache.slice(currentIndex + 1, currentIndex + 4);
+
+    renderSidePanel(previousPanel, previousCollections, true);
+    renderSidePanel(nextPanel, nextCollections, false);
+}
+
+async function openCollectionByName(collectionName) {
+    if (!collectionName) return;
+
+    try {
+        const response = await fetch(`/api/collections/by-name/${encodeURIComponent(collectionName)}`);
+        if (!response.ok) {
+            throw new Error(`Falha ao buscar coleção: ${response.status}`);
+        }
+
+        const collection = await response.json();
+        const select = document.getElementById('collectionSelect');
+        if (!select) return;
+
+        select.value = String(collection.id);
+        changeCollection();
+    } catch (error) {
+        console.error('Erro ao abrir coleção pelo nome:', error);
+        alert('Não foi possível abrir a coleção selecionada.');
+    }
+}
 
 // Salvar estado da página no localStorage (específico por coleção)
 function savePageState() {
@@ -31,6 +117,76 @@ function loadPageState() {
     }
 }
 
+function getCardImageUrl(card) {
+    if (!card) return '';
+
+    if (card.image_url && card.image_url !== 'None') {
+        return card.image_url;
+    }
+
+    const cleanName = card.name.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '%20');
+    return `https://images.ygoprodeck.com/images/cards/${cleanName}.jpg`;
+}
+
+function refreshCardZoomDetails(card) {
+    const modal = document.getElementById('cardZoomModal');
+    const image = document.getElementById('cardZoomImage');
+    const title = document.getElementById('cardZoomTitle');
+    const actions = document.getElementById('cardZoomActions');
+
+    if (!modal || !image || !title || !actions || !card) return;
+
+    const imageUrl = getCardImageUrl(card);
+
+    image.src = imageUrl;
+    image.alt = card.name;
+    image.onerror = function() {
+        this.src = `https://via.placeholder.com/500x700?text=${encodeURIComponent(card.name)}`;
+    };
+
+    title.textContent = `#${card.collection_number} - ${card.name}`;
+
+    actions.innerHTML = `
+        <button class="quantity-btn" onclick="decrementCard(${card.id}, true)" ${card.quantity === 0 ? 'disabled' : ''}>−</button>
+        <span class="quantity-display">${card.quantity}</span>
+        <button class="quantity-btn" onclick="incrementCard(${card.id}, true)">+</button>
+        <button class="zoom-origem-btn" onclick="toggleCardOrigem(${card.id}, true)">
+            ${card.tipoOrigem === 'Orica' ? '🎨 Orica' : '✨ Konami'}
+        </button>
+    `;
+}
+
+function refreshCardZoomById(cardId) {
+    const modal = document.getElementById('cardZoomModal');
+    if (!modal || modal.style.display !== 'flex') return;
+    if (currentZoomCardId !== cardId) return;
+
+    const card = allCards.find(c => c.id === cardId);
+    if (card) {
+        refreshCardZoomDetails(card);
+    }
+}
+
+// Abre popup interno com a carta ampliada
+function openCardZoom(card) {
+    const modal = document.getElementById('cardZoomModal');
+    if (!modal || !card) return;
+
+    currentZoomCardId = card.id;
+    refreshCardZoomDetails(card);
+    modal.style.display = 'flex';
+}
+
+function closeCardZoom() {
+    const modal = document.getElementById('cardZoomModal');
+    const image = document.getElementById('cardZoomImage');
+    if (!modal || !image) return;
+
+    currentZoomCardId = null;
+    modal.style.display = 'none';
+    image.src = '';
+}
+
 // Carrega as coleções ao iniciar
 window.addEventListener('DOMContentLoaded', () => {
     console.log('🚀 Página carregada, iniciando...');
@@ -44,6 +200,12 @@ window.addEventListener('DOMContentLoaded', () => {
         // Aguardar coleções carregarem e então selecionar
         setTimeout(() => selectCollectionByName(decodeURIComponent(collectionParam)), 500);
     }
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeCardZoom();
+        }
+    });
 });
 
 // Carrega todas as coleções
@@ -59,6 +221,7 @@ async function loadCollections() {
         
         const collections = await response.json();
         console.log('📚 Coleções recebidas:', collections.length, collections);
+        collectionsCache = collections;
         
         const select = document.getElementById('collectionSelect');
         if (!select) {
@@ -77,6 +240,7 @@ async function loadCollections() {
         });
         
         console.log('✅ Coleções carregadas com sucesso!');
+        updateSideCollections();
         
         if (collections.length === 0) {
             showEmptyState();
@@ -131,11 +295,13 @@ function changeCollection() {
         
         loadCards();
         hideEmptyState();
+        updateSideCollections();
     } else {
         // Limpar parâmetro da URL se desselecionar
         window.history.pushState({}, '', window.location.pathname);
         resetCollectionHeader();
         showEmptyState();
+        updateSideCollections();
     }
 }
 
@@ -224,13 +390,28 @@ async function loadCards() {
         // Buscar cartas
         const cardsResponse = await fetch(`/api/collections/${currentCollection}/cards`);
         allCards = await cardsResponse.json();
+
+        // Normalizar numeração para evitar deslocamentos de paginação por valores inválidos
+        allCards = allCards.map(card => ({
+            ...card,
+            collection_number: parseInt(card.collection_number, 10)
+        }));
         
-        // Detectar o número mínimo e máximo da coleção
+        // Detectar o número mínimo e máximo da coleção (suporta coleções iniciando em 0 ou 1)
         if (allCards.length > 0) {
-            minCardNumber = Math.min(...allCards.map(c => c.collection_number));
-            maxCardNumber = Math.max(...allCards.map(c => c.collection_number));
+            const validNumbers = allCards
+                .map(c => c.collection_number)
+                .filter(n => Number.isInteger(n) && n >= 0);
+
+            if (validNumbers.length > 0) {
+                minCardNumber = Math.min(...validNumbers);
+                maxCardNumber = Math.max(...validNumbers);
+            } else {
+                minCardNumber = 1;
+                maxCardNumber = 0;
+            }
         } else {
-            minCardNumber = 0;
+            minCardNumber = 1;
             maxCardNumber = 0;
         }
         
@@ -259,12 +440,11 @@ function updateStatsPage() {
     // Atualizar descrição da coleção
     const descriptionContent = document.getElementById('descriptionContent');
     const descriptionText = document.getElementById('collectionDescription');
-    if (currentCollectionData && currentCollectionData.description) {
-        descriptionText.textContent = currentCollectionData.description;
-        descriptionContent.style.display = 'block';
-    } else {
-        descriptionContent.style.display = 'none';
-    }
+    descriptionText.textContent =
+        (currentCollectionData && currentCollectionData.description)
+            ? currentCollectionData.description
+            : 'Sem descrição para esta coleção.';
+    descriptionContent.style.display = 'block';
     
     // Mostrar a página de estatísticas
     document.getElementById('statsPage').style.display = 'flex';
@@ -419,13 +599,7 @@ function renderCardSlot(slot, card, cardNumber) {
             : '<img src="/static/konami-logo.svg" alt="Konami" class="konami-logo origem-toggle" onclick="toggleCardOrigem(' + card.id + ')" title="Clique para mudar para Orica" onerror="this.style.display=\'none\'">';
         
         // Se não tem imagem, tenta buscar via API YGOPRODeck
-        let imageUrl = card.image_url;
-        if (!imageUrl || imageUrl === 'None' || imageUrl === '') {
-            // Tenta buscar na API YGOPRODeck para Konami e Orica
-            // Limpar nome da carta para criar URL válida
-            const cleanName = card.name.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '%20');
-            imageUrl = `https://images.ygoprodeck.com/images/cards/${cleanName}.jpg`;
-        }
+        const imageUrl = getCardImageUrl(card);
         
         slot.innerHTML = `
             <div class="card-content">
@@ -447,6 +621,17 @@ function renderCardSlot(slot, card, cardNumber) {
                 </div>
             </div>
         `;
+
+        const cardContent = slot.querySelector('.card-content');
+        if (cardContent) {
+            cardContent.addEventListener('click', () => openCardZoom(card));
+        }
+
+        slot.querySelectorAll('.quantity-btn, .origem-toggle').forEach((control) => {
+            control.addEventListener('click', (event) => {
+                event.stopPropagation();
+            });
+        });
     } else {
         // Carta não existe - deixar slot vazio mas visível
         slot.classList.add('empty');
@@ -455,7 +640,7 @@ function renderCardSlot(slot, card, cardNumber) {
 }
 
 // Incrementa a quantidade de uma carta
-async function incrementCard(cardId) {
+async function incrementCard(cardId, keepZoom = false) {
     try {
         const response = await fetch(`/api/cards/${cardId}/increment`, {
             method: 'POST'
@@ -471,6 +656,9 @@ async function incrementCard(cardId) {
             renderCurrentPage();
             updateStatsPage();
             updateCollectionStats();
+            if (keepZoom) {
+                refreshCardZoomById(cardId);
+            }
         }
     } catch (error) {
         console.error('Erro ao incrementar carta:', error);
@@ -479,7 +667,7 @@ async function incrementCard(cardId) {
 }
 
 // Decrementa a quantidade de uma carta
-async function decrementCard(cardId) {
+async function decrementCard(cardId, keepZoom = false) {
     try {
         const response = await fetch(`/api/cards/${cardId}/decrement`, {
             method: 'POST'
@@ -495,6 +683,9 @@ async function decrementCard(cardId) {
             renderCurrentPage();
             updateStatsPage();
             updateCollectionStats();
+            if (keepZoom) {
+                refreshCardZoomById(cardId);
+            }
         }
     } catch (error) {
         console.error('Erro ao decrementar carta:', error);
@@ -503,7 +694,7 @@ async function decrementCard(cardId) {
 }
 
 // Alterna entre Konami e Orica
-async function toggleCardOrigem(cardId) {
+async function toggleCardOrigem(cardId, keepZoom = false) {
     try {
         const response = await fetch(`/api/cards/${cardId}/toggle-origem`, {
             method: 'POST'
@@ -517,6 +708,9 @@ async function toggleCardOrigem(cardId) {
                 allCards[index] = updatedCard;
             }
             renderCurrentPage();
+            if (keepZoom) {
+                refreshCardZoomById(cardId);
+            }
         }
     } catch (error) {
         console.error('Erro ao alternar origem da carta:', error);

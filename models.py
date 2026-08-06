@@ -12,6 +12,7 @@ class Collection(db.Model):
     description = db.Column(db.Text)
     total_cards = db.Column(db.Integer, default=0)
     serie = db.Column(db.Integer, default=1)  # Série da coleção (1-14)
+    folder_name = db.Column(db.String(120), default='Sem Pasta')  # Pasta lógica para agrupamento
     notes = db.Column(db.Text, default='')  # Anotações do usuário
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
@@ -26,6 +27,7 @@ class Collection(db.Model):
             'description': self.description,
             'total_cards': self.total_cards,
             'serie': self.serie or 1,
+            'folder_name': self.folder_name or 'Sem Pasta',
             'notes': self.notes or '',
             'created_at': self.created_at.isoformat() if self.created_at else None
         }

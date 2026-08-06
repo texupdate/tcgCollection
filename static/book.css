@@ -34,22 +34,6 @@ body::before {
     flex-wrap: wrap;
 }
 
-.collection-logo {
-    flex: 0 0 120px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.collection-logo img {
-    width: 100px;
-    height: 100px;
-    object-fit: cover;
-    border-radius: 10px;
-    border: 3px solid #f39c12;
-    box-shadow: 0 4px 15px rgba(243, 156, 18, 0.5);
-}
-
 .header-center {
     flex: 1;
     text-align: center;
@@ -174,8 +158,78 @@ body::before {
     display: flex;
     justify-content: center;
     align-items: center;
-    margin: 40px 0;
+    margin: 10px 0 40px;
     perspective: 2000px;
+    order: 1;
+}
+
+.viewer-layout {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.viewer-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.collection-side-panel {
+    flex: 0 0 clamp(150px, 14vw, 240px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 40px;
+}
+
+.side-collection-card {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border: none;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    position: relative;
+    padding: 0;
+    background: #111;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+.side-collection-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.25s ease;
+}
+
+.side-collection-card:hover img {
+    transform: scale(1.05);
+}
+
+.side-collection-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 8px;
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.95em;
+    letter-spacing: 0.4px;
+    text-align: center;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.25));
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.side-collection-empty {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    border: 2px dashed rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.06);
 }
 
 .book {
@@ -252,6 +306,33 @@ body::before {
     line-height: 1.6;
     margin: 0;
     font-size: 0.95em;
+}
+
+.description-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.description-logo {
+    flex: 0 0 260px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-top: 4px;
+}
+
+.description-logo img {
+    width: 240px;
+    height: 320px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 3px solid #f39c12;
+    box-shadow: 0 4px 14px rgba(243, 156, 18, 0.35);
+}
+
+#collectionDescription {
+    flex: 1;
 }
 
 /* Estatísticas da Coleção */
@@ -531,10 +612,24 @@ body::before {
 /* Navegação */
 .navigation {
     display: flex;
-    justify-content: center;
+    justify-content: space-between;
     align-items: center;
-    gap: 30px;
-    margin-top: 30px;
+    gap: 16px;
+    margin: 0 auto;
+    max-width: 1600px;
+    width: 100%;
+    order: 0;
+    padding: 0 10px;
+}
+
+.nav-side {
+    display: flex;
+    gap: 12px;
+    flex: 1;
+}
+
+.nav-side-right {
+    justify-content: flex-end;
 }
 
 .nav-btn {
@@ -563,6 +658,8 @@ body::before {
     color: white;
     font-size: 1.1em;
     font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
 }
 
 /* Empty State */
@@ -586,8 +683,113 @@ body::before {
     color: #2980b9;
 }
 
+/* Popup interno para zoom da carta */
+.card-zoom-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.card-zoom-dialog {
+    position: relative;
+    background: linear-gradient(180deg, #f5f5dc 0%, #efe6c8 100%);
+    border: 3px solid #8B4513;
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    padding: 16px;
+    width: min(96vw, 580px);
+}
+
+.card-zoom-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    background: #8B4513;
+    color: #fff;
+    font-size: 1.1em;
+}
+
+.card-zoom-header {
+    text-align: center;
+    color: #4a2a12;
+    font-weight: bold;
+    margin-bottom: 10px;
+    padding-right: 40px;
+}
+
+.card-zoom-body {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.card-zoom-body img {
+    width: min(92vw, 500px);
+    aspect-ratio: 2.5 / 3.5;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid #b98a59;
+    background: #f0f0f0;
+}
+
+.card-zoom-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.card-zoom-actions .quantity-display {
+    min-width: 42px;
+    text-align: center;
+    font-weight: bold;
+    color: #4a2a12;
+}
+
+.zoom-origem-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 7px 14px;
+    background: #8B4513;
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.9em;
+}
+
+.zoom-origem-btn:hover {
+    background: #6f330e;
+}
+
 /* Responsividade */
 @media (max-width: 1400px) {
+    .viewer-layout {
+        flex-direction: column;
+    }
+
+    .collection-side-panel {
+        width: 100%;
+        margin-top: 0;
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    .side-collection-card,
+    .side-collection-empty {
+        width: 150px;
+        flex: 0 0 150px;
+    }
+
     .book {
         flex-direction: column;
         max-width: 800px;
@@ -620,10 +822,21 @@ body::before {
         flex-direction: column;
         align-items: center;
     }
-    
-    .collection-logo {
-        order: -1;
-        margin-bottom: 15px;
+
+    .description-layout {
+        flex-direction: column;
+    }
+
+    .description-logo {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .description-logo img {
+        width: 100%;
+        max-width: 220px;
+        height: auto;
+        aspect-ratio: 3 / 4;
     }
     
     .header-center {
@@ -641,6 +854,10 @@ body::before {
         grid-template-columns: repeat(2, 1fr);
         gap: 15px;
     }
+
+    .collection-side-panel {
+        display: none;
+    }
     
     .page {
         padding: 20px;
@@ -650,6 +867,16 @@ body::before {
     .navigation {
         flex-direction: column;
         gap: 15px;
+    }
+
+    .nav-side {
+        width: 100%;
+        justify-content: center;
+        flex: initial;
+    }
+
+    .page-info {
+        white-space: normal;
     }
     
     .nav-btn {

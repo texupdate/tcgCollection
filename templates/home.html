@@ -58,70 +58,49 @@
         }
 
         .menu-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
-            margin-bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 26px;
         }
 
         .menu-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 20px;
-            padding: 40px 30px;
-            cursor: pointer;
+            width: min(100%, 460px);
+            background: linear-gradient(135deg, #5f6fe2 0%, #6a4eb2 100%);
+            border-radius: 30px;
+            padding: 15px 30px;
             transition: all 0.3s ease;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
             text-decoration: none;
             color: white;
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
         }
 
         .menu-card:hover {
-            transform: translateY(-10px);
+            transform: translateY(-3px);
             box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
         }
 
         .menu-card.collections {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            background: linear-gradient(135deg, #7c5dde 0%, #6f52c8 100%);
         }
 
         .menu-card.cards {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            background: linear-gradient(135deg, #5f6fe2 0%, #6a4eb2 100%);
         }
 
         .menu-card .icon {
-            font-size: 4em;
-            margin-bottom: 20px;
-        }
-
-        .menu-card .card-back-icon,
-        .menu-card .path-back-icon {
-            width: 300px;
-            height: 300px;
-            margin: 0 auto 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-
-        .menu-card .card-back-icon img,
-        .menu-card .path-back-icon img {
-            width: 100%;
-            height: 100%;
-            object-fit: fill;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            font-size: 1.2em;
+            line-height: 1;
         }
 
         .menu-card h2 {
-            font-size: 2em;
-            margin-bottom: 15px;
-        }
-
-        .menu-card p {
-            font-size: 1.1em;
-            opacity: 0.9;
+            font-size: 1.75em;
+            margin: 0;
         }
 
         .book-viewer-link {
@@ -155,19 +134,13 @@
 
         <div class="menu-cards">
             <a href="/manage_collections" class="menu-card collections">
-                <div class="icon path-back-icon">
-                    <img src="/static/yugioh-path-back.jpg" alt="Gerenciar Pastas">
-                </div>
+                <span class="icon">📁</span>
                 <h2>Gerenciar Pastas</h2>
-                <p>Criar e organizar coleções</p>
             </a>
 
             <a href="/manage_cards" class="menu-card cards">
-                <div class="icon card-back-icon">
-                    <img src="/static/yugioh-card-back.jpg" alt="Gerenciar Cartas">
-                </div>
+                <span class="icon">🃏</span>
                 <h2>Gerenciar Cartas</h2>
-                <p>Adicionar e editar cartas</p>
             </a>
         </div>
 
