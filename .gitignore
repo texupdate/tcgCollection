@@ -59,3 +59,13 @@ instance/
 # Backup files
 *.bak
 *.backup
+
+# Android (android-offline/)
+android-offline/.gradle/
+android-offline/.kotlin/
+android-offline/build/
+android-offline/app/build/
+android-offline/local.properties
+android-offline/*.log
+*.iml
+.idea/

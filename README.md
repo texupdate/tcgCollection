@@ -38,6 +38,33 @@ Aplicação web localhost para gerenciar sua coleção de cartas TCG com visuali
 - **Banco de Dados**: SQLite
 - **Frontend**: HTML/CSS/JavaScript
 - **API REST**: Para integração e importação
+- **Android Offline**: Kotlin + Jetpack Compose + Room
+
+## 🧩 Duas Versões no Mesmo Projeto
+
+Este repositório agora suporta dois aplicativos operacionais com backends distintos:
+
+- **Flask (PC/Web)**: versão atual para localhost e futura hospedagem
+- **Android Offline (APK)**: versão com banco local e imagens embutidas no app
+
+### Como os dados são compartilhados
+
+1. Use o Flask normalmente para cadastrar/editar coleção.
+2. Exporte seed offline:
+
+```bash
+python outros/export_offline_seed.py
+```
+
+3. Sincronize seed + imagens locais para Android:
+
+```bash
+python outros/sync_android_offline_assets.py
+```
+
+4. Abra `android-offline/` no Android Studio e gere o APK.
+
+Observacao: o funcionamento atual do Flask permanece inalterado. A integracao entre versoes e feita apenas por sincronizacao de dados (seed/assets) para o Android offline.
 
 ## 🚀 Instalação
 
@@ -89,6 +116,8 @@ tcgCollection/
 ├── models.py                   # Modelos de dados SQLAlchemy
 ├── requirements.txt            # Dependências Python
 ├── README.md                   # Este arquivo
+├── android-offline/            # Projeto Android offline (APK)
+├── shared/offline_seed/        # Camada de dados compartilhada para seed offline
 ├── API_DOCS.md                 # Documentação da API REST
 ├── GUIA_DE_USO.md              # Guia de uso completo
 ├── GUIA_ORICA_RAPIDO.md        # Guia rápido Oricas
@@ -114,6 +143,8 @@ tcgCollection/
     ├── migrate_*.py            # Scripts de migração de DB
     ├── test_*.py, test_*.js    # Scripts de teste
     ├── import_cards.py         # Importador CSV
+    ├── export_offline_seed.py  # Exporta banco Flask para seed Android
+    ├── sync_android_offline_assets.py # Copia seed + imagens para assets Android
     └── restore_orica_images.py # Restauração de imagens
 ```
 

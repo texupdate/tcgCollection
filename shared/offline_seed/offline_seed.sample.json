@@ -1,0 +1,51 @@
+{
+  "collections": [
+    {
+      "id": 1,
+      "name": "Legenda Exemplo",
+      "description": "Colecao de exemplo para seed offline",
+      "total_cards": 2,
+      "serie": 1,
+      "folder_name": "Sem Pasta",
+      "notes": ""
+    }
+  ],
+  "cards": [
+    {
+      "id": 1,
+      "collection_id": 1,
+      "collection_number": 1,
+      "name": "Carta Exemplo 1",
+      "tipoOrigem": "Konami",
+      "quantity": 1,
+      "language": "Portugues",
+      "image_path": "cards/000001.webp",
+      "rarity": "Common",
+      "set_name": null,
+      "card_number": "000001",
+      "card_type": null,
+      "condition": null,
+      "notes": null,
+      "purchase_price": null,
+      "current_value": null
+    },
+    {
+      "id": 2,
+      "collection_id": 1,
+      "collection_number": 2,
+      "name": "Carta Exemplo 2",
+      "tipoOrigem": "Orica",
+      "quantity": 0,
+      "language": "Portugues",
+      "image_path": "cards/000002.webp",
+      "rarity": "Rare",
+      "set_name": null,
+      "card_number": "000002",
+      "card_type": null,
+      "condition": null,
+      "notes": null,
+      "purchase_price": null,
+      "current_value": null
+    }
+  ]
+}
