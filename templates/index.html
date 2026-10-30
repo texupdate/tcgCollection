@@ -187,6 +187,14 @@
                 <img id="cardZoomImage" src="" alt="Visualização ampliada da carta">
             </div>
             <div class="card-zoom-actions" id="cardZoomActions"></div>
+            <form class="card-zoom-passcode" id="cardZoomPasscodeForm" onsubmit="submitZoomPasscode(event)" novalidate>
+                <label for="cardZoomPasscodeInput">Pass Code <span id="cardZoomPasscodeCurrent"></span></label>
+                <div class="card-zoom-passcode-row">
+                    <input type="text" id="cardZoomPasscodeInput" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="Ex: 46986414">
+                    <button type="submit" class="zoom-origem-btn" id="cardZoomPasscodeBtn">🔐 Alterar passcode</button>
+                </div>
+                <div class="card-zoom-passcode-msg" id="cardZoomPasscodeMsg" role="alert" aria-live="polite"></div>
+            </form>
         </div>
     </div>
 

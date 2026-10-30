@@ -31,6 +31,8 @@ Aplicação web localhost para gerenciar sua coleção de cartas TCG com visuali
 - **🎨 Filtros Original vs Orica** (veja [GUIA_ORICA_RAPIDO.md](GUIA_ORICA_RAPIDO.md))
 - **📥 Importação em massa via CSV** (veja [README_IMPORT.md](README_IMPORT.md))
 - **🖼️ Busca automática de imagens Yu-Gi-Oh** (veja [README_IMAGES.md](README_IMAGES.md))
+- **🔐 Alterar passcode** (carta ampliada no álbum e botão "Pass" em Gerenciar Cartas): usa `PATCH /api/cards/<id>/passcode`, valida o valor, mostra conflitos (409) e recarrega a imagem com cache-busting (veja [API_DOCS.md](API_DOCS.md))
+- **📚 Android: tela "Coleções"** (lista plana com busca, progresso e contagens; veja [android-offline/README.md](android-offline/README.md))
 
 ## 🛠️ Tecnologias
 
@@ -38,33 +40,27 @@ Aplicação web localhost para gerenciar sua coleção de cartas TCG com visuali
 - **Banco de Dados**: SQLite
 - **Frontend**: HTML/CSS/JavaScript
 - **API REST**: Para integração e importação
-- **Android Offline**: Kotlin + Jetpack Compose + Room
+- **Android**: Kotlin + Jetpack Compose + Room
 
-## 🧩 Duas Versões no Mesmo Projeto
+## 🧩 Interfaces do Projeto
 
-Este repositório agora suporta dois aplicativos operacionais com backends distintos:
+Este repositório mantém duas interfaces operacionais com backends distintos:
 
 - **Flask (PC/Web)**: versão atual para localhost e futura hospedagem
-- **Android Offline (APK)**: versão com banco local e imagens embutidas no app
+- **Android (APK)**: versão com base local inicial e imagens remotas
 
 ### Como os dados são compartilhados
 
 1. Use o Flask normalmente para cadastrar/editar coleção.
-2. Exporte seed offline:
+2. Exporte a seed local:
 
 ```bash
 python outros/export_offline_seed.py
 ```
 
-3. Sincronize seed + imagens locais para Android:
+3. Atualize `android-offline/app/src/main/assets/offline_seed.json` e abra `android-offline/` no Android Studio para gerar o APK.
 
-```bash
-python outros/sync_android_offline_assets.py
-```
-
-4. Abra `android-offline/` no Android Studio e gere o APK.
-
-Observacao: o funcionamento atual do Flask permanece inalterado. A integracao entre versoes e feita apenas por sincronizacao de dados (seed/assets) para o Android offline.
+Observacao: o funcionamento atual do Flask permanece inalterado. O Android usa Room local para a seed inicial e URLs remotas para imagens.
 
 ## 🚀 Instalação
 

@@ -1,4 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TCG Offline</string>
+    <string name="app_name">TCG Online</string>
+    <string name="launcher_title">TCG Collection</string>
+    <string name="launcher_collections">Cole&#231;&#245;es</string>
+    <string name="launcher_collection_cards">Cartas das colecoes</string>
+    <string name="launcher_manage_cards">Gerenciar cartas</string>
+    <string name="navigation_home">Inicio</string>
+    <string name="cards_search_clear">Limpar</string>
+    <string name="folders_title">Pastas</string>
+    <string name="folders_select">Selecione uma pasta</string>
+    <string name="folders_search_label">Buscar carta por nome ou passcode</string>
+    <string name="folders_empty">Nenhuma pasta cadastrada.</string>
+    <string name="folders_empty_cards">Nenhuma carta encontrada nesta pasta.</string>
+    <string name="manage_cards_title">Gerenciar cartas</string>
+    <string name="manage_cards_search_label">Buscar por nome ou passcode</string>
+    <string name="manage_cards_empty">Nenhuma carta cadastrada.</string>
+    <string name="manage_cards_empty_search">Nenhuma carta encontrada para "%1$s".</string>
+    <string name="manage_cards_page">Pagina %1$d de %2$d</string>
+    <string name="manage_cards_previous">Anterior</string>
+    <string name="manage_cards_next">Proxima</string>
+    <string name="card_zoom_swipe_hint">Deslize na imagem para ver a carta anterior ou proxima</string>
+    <string name="card_zoom_passcode">Passcode: %1$s</string>
+    <string name="card_zoom_position">%1$d de %2$d</string>
+
+    <!-- Tela Colecoes (lista plana, sem agregacao por pasta) -->
+    <string name="collections_title">Cole&#231;&#245;es</string>
+    <string name="collections_open_action">Colecoes</string>
+    <string name="collections_back">Voltar</string>
+    <string name="collections_search_label">Buscar por nome ou pasta</string>
+    <string name="collections_search_clear">Limpar</string>
+    <string name="collections_loading">Carregando base local...</string>
+    <string name="collections_empty">Nenhuma colecao carregada na base local.</string>
+    <string name="collections_empty_search">Nenhuma colecao encontrada para \"%1$s\".</string>
+    <string name="collections_count">%1$d colecoes</string>
+    <string name="collections_folder_serie">Pasta: %1$s \u2022 Serie %2$d</string>
+    <string name="collections_cards_registered">Cartas: %1$d</string>
+    <string name="collections_cards_declared">Total declarado: %1$d</string>
+    <string name="collections_owned">Possuidas: %1$d de %2$d</string>
+    <string name="collections_completion">%1$s%% completo</string>
+    <string name="collections_copies">Copias: %1$d</string>
+    <string name="collections_missing_registration">%1$d ainda nao cadastradas</string>
+    <string name="collections_open_cards_hint">Toque para ver as cartas</string>
+    <string name="collections_image_description">Imagem da colecao %1$s</string>
+    <string name="collections_image_placeholder_description">Colecao sem imagem</string>
 </resources>

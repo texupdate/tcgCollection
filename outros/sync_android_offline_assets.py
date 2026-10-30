@@ -1,63 +1,80 @@
 #!/usr/bin/env python3
 """
-Sincroniza seed e imagens locais para o app Android offline.
+Copia a seed exportada (shared/offline_seed/offline_seed.json) para os assets do
+app Android offline (android-offline/app/src/main/assets/offline_seed.json).
+
+Valida o JSON antes de copiar e confere a copia por SHA-256. Se o asset de destino
+ja existir e for diferente, cria um backup com timestamp em shared/offline_seed/backup/.
 
 Uso:
     python outros/sync_android_offline_assets.py
 """
 
+import hashlib
+import json
 import shutil
+import sys
+from datetime import datetime
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SEED_SOURCE = BASE_DIR / "shared" / "offline_seed" / "offline_seed.json"
-SEED_TARGET = BASE_DIR / "android-offline" / "app" / "src" / "main" / "assets" / "offline_seed.json"
-CARDS_SOURCE = BASE_DIR / "static" / "cards"
-LEGACY_CARDS_SOURCE = BASE_DIR / "outros" / "project_model" / "Card Images"
-CARDS_TARGET = BASE_DIR / "android-offline" / "app" / "src" / "offline" / "assets" / "cards"
+SOURCE = BASE_DIR / "shared" / "offline_seed" / "offline_seed.json"
+TARGET = BASE_DIR / "android-offline" / "app" / "src" / "main" / "assets" / "offline_seed.json"
+BACKUP_DIR = BASE_DIR / "shared" / "offline_seed" / "backup"
 
 
-def copy_seed():
-    if not SEED_SOURCE.exists():
-        raise FileNotFoundError(f"Seed nao encontrada: {SEED_SOURCE}")
-
-    SEED_TARGET.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(SEED_SOURCE, SEED_TARGET)
-    print(f"Seed copiada para: {SEED_TARGET}")
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def sync_cards():
-    CARDS_TARGET.mkdir(parents=True, exist_ok=True)
+def validate(path: Path) -> dict:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload.get("collections"), list) or not isinstance(payload.get("cards"), list):
+        raise ValueError("Seed invalida: esperado 'collections' e 'cards' como listas")
+    if not payload["collections"] or not payload["cards"]:
+        raise ValueError("Seed invalida: colecoes/cartas vazias")
 
-    source_dirs = [path for path in [CARDS_SOURCE, LEGACY_CARDS_SOURCE] if path.exists()]
-    if not source_dirs:
-        print("Nenhuma pasta de imagens encontrada (static/cards ou outros/project_model/Card Images).")
-        return 0
-
-    copied = 0
-    for source_dir in source_dirs:
-        print(f"Origem de imagens: {source_dir}")
-        for source_file in source_dir.rglob("*"):
-            if not source_file.is_file():
-                continue
-
-            # Mantemos apenas o nome final do arquivo para simplificar o lookup por pass code.
-            target_file = CARDS_TARGET / source_file.name
-            shutil.copy2(source_file, target_file)
-            copied += 1
-
-    print(f"Imagens sincronizadas: {copied}")
-    return copied
+    collection_ids = {c["id"] for c in payload["collections"]}
+    orphans = [c["id"] for c in payload["cards"] if c["collection_id"] not in collection_ids]
+    if orphans:
+        raise ValueError(f"Seed invalida: {len(orphans)} cartas com collection_id inexistente")
+    if len({c["id"] for c in payload["cards"]}) != len(payload["cards"]):
+        raise ValueError("Seed invalida: ids de cartas duplicados")
+    return payload
 
 
-def main():
+def main() -> int:
+    if not SOURCE.exists():
+        print(f"Arquivo de origem nao encontrado: {SOURCE}")
+        print("Execute antes: python outros/export_offline_seed.py")
+        return 1
+
+    payload = validate(SOURCE)
+
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    if TARGET.exists() and sha256(TARGET) != sha256(SOURCE):
+        BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        backup = BACKUP_DIR / f"assets_offline_seed.{stamp}.json"
+        shutil.copy2(TARGET, backup)
+        print(f"Backup do asset anterior: {backup}")
+
+    shutil.copy2(SOURCE, TARGET)
+
+    if sha256(SOURCE) != sha256(TARGET):
+        print("ERRO: copia divergente apos sincronizacao")
+        return 1
+
     print("=" * 60)
-    print("Sincronizacao Android Offline")
+    print("Assets Android sincronizados com sucesso")
+    print(f"Origem:  {SOURCE}")
+    print(f"Destino: {TARGET}")
+    print(f"Colecoes: {len(payload['collections'])}")
+    print(f"Cartas: {len(payload['cards'])}")
+    print(f"SHA-256: {sha256(TARGET)}")
     print("=" * 60)
-    copy_seed()
-    sync_cards()
-    print("Concluido.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -8,6 +8,10 @@ let maxCardNumber = 0;
 let searchTerm = '';
 let currentZoomCardId = null;
 let collectionsCache = [];
+// Cache-busting de imagem por carta (preenchido apos alterar passcode)
+const imageCacheBust = {};
+let zoomPasscodeCardId = null;
+const PASSCODE_MAX_DIGITS = 10;
 const CARDS_FIRST_PAGE = 9; // Primeira página (direita) tem 9 cartas
 const CARDS_PER_PAGE = 18; // Páginas seguintes tem 18 cartas (9 + 9)
 
@@ -121,7 +125,9 @@ function getCardImageUrl(card) {
     if (!card) return '';
 
     if (card.image_url && card.image_url !== 'None') {
-        return card.image_url;
+        const bust = imageCacheBust[card.id];
+        if (!bust) return card.image_url;
+        return card.image_url + (card.image_url.includes('?') ? '&' : '?') + 'v=' + bust;
     }
 
     const cleanName = card.name.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '%20');
@@ -154,6 +160,112 @@ function refreshCardZoomDetails(card) {
             ${card.tipoOrigem === 'Orica' ? '🎨 Orica' : '✨ Konami'}
         </button>
     `;
+
+    syncZoomPasscodePanel(card);
+}
+
+// Normaliza/valida passcode digitado. Retorna { value } ou { error }.
+function parsePasscodeInput(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return { error: 'Informe o passcode.' };
+    if (!/^\d+$/.test(text)) return { error: 'O passcode deve conter apenas dígitos.' };
+    const normalized = text.replace(/^0+/, '');
+    if (!normalized) return { error: 'O passcode deve ser maior que 0.' };
+    if (normalized.length > PASSCODE_MAX_DIGITS) {
+        return { error: `O passcode deve ter no máximo ${PASSCODE_MAX_DIGITS} dígitos.` };
+    }
+    return { value: parseInt(normalized, 10) };
+}
+
+function setZoomPasscodeMessage(message, kind) {
+    const box = document.getElementById('cardZoomPasscodeMsg');
+    if (!box) return;
+    box.textContent = message || '';
+    box.className = 'card-zoom-passcode-msg' + (message && kind ? ` is-${kind}` : '');
+}
+
+// Sincroniza o painel de passcode com a carta aberta no zoom
+function syncZoomPasscodePanel(card) {
+    const input = document.getElementById('cardZoomPasscodeInput');
+    const current = document.getElementById('cardZoomPasscodeCurrent');
+    if (!input || !current || !card) return;
+
+    current.textContent = card.card_number ? `(atual: ${card.card_number})` : '(sem passcode)';
+
+    // Só reinicia o campo/mensagem ao trocar de carta (preserva o que o usuário digitou ao usar +/-)
+    if (zoomPasscodeCardId !== card.id) {
+        zoomPasscodeCardId = card.id;
+        input.value = card.card_number || '';
+        setZoomPasscodeMessage('');
+    }
+}
+
+async function submitZoomPasscode(event) {
+    if (event) event.preventDefault();
+    const cardId = currentZoomCardId;
+    const input = document.getElementById('cardZoomPasscodeInput');
+    const button = document.getElementById('cardZoomPasscodeBtn');
+    if (!cardId || !input) return;
+
+    const parsed = parsePasscodeInput(input.value);
+    if (parsed.error) {
+        setZoomPasscodeMessage(parsed.error, 'error');
+        input.focus();
+        return;
+    }
+
+    const current = allCards.find(c => c.id === cardId);
+    if (current && current.card_number && String(current.card_number) === String(parsed.value)) {
+        setZoomPasscodeMessage('Esse já é o passcode atual da carta.', 'error');
+        return;
+    }
+
+    if (button) button.disabled = true;
+    setZoomPasscodeMessage('Salvando...', 'info');
+
+    try {
+        const response = await fetch(`/api/cards/${cardId}/passcode`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ passcode: parsed.value })
+        });
+
+        let data = null;
+        try { data = await response.json(); } catch (_) { data = null; }
+
+        if (response.ok && data) {
+            const { previous_passcode, previous_image_url, image_url_changed, ...updatedCard } = data;
+            const index = allCards.findIndex(c => c.id === cardId);
+            if (index !== -1) {
+                allCards[index] = updatedCard;
+            }
+            // Força o navegador a recarregar a imagem nova (zoom + slot do livro)
+            imageCacheBust[cardId] = Date.now();
+            zoomPasscodeCardId = null; // força o painel a refletir o passcode salvo
+            renderCurrentPage();
+            if (currentZoomCardId === cardId) {
+                refreshCardZoomDetails(updatedCard);
+            }
+            setZoomPasscodeMessage(
+                image_url_changed ? 'Passcode atualizado e imagem recarregada.' : 'Passcode atualizado.',
+                'success'
+            );
+        } else if (response.status === 409) {
+            const conflict = data && data.conflict;
+            const detail = conflict
+                ? ` Carta conflitante: #${conflict.collection_number} - ${conflict.name} (id ${conflict.id}).`
+                : '';
+            setZoomPasscodeMessage(`${(data && data.message) || 'Conflito de passcode.'}${detail}`, 'error');
+        } else {
+            const fallback = response.status === 404 ? 'Carta não encontrada.' : 'Falha ao alterar o passcode.';
+            setZoomPasscodeMessage((data && data.message) || fallback, 'error');
+        }
+    } catch (error) {
+        console.error('Erro ao alterar passcode:', error);
+        setZoomPasscodeMessage('Erro de rede ao alterar o passcode.', 'error');
+    } finally {
+        if (button) button.disabled = false;
+    }
 }
 
 function refreshCardZoomById(cardId) {
@@ -183,6 +295,8 @@ function closeCardZoom() {
     if (!modal || !image) return;
 
     currentZoomCardId = null;
+    zoomPasscodeCardId = null;
+    setZoomPasscodeMessage('');
     modal.style.display = 'none';
     image.src = '';
 }
@@ -584,6 +698,7 @@ function renderCardSlot(slot, card, cardNumber) {
     
     slot.innerHTML = '';
     slot.className = 'card-slot';
+    slot.title = '';
     slot.style.display = 'flex'; // Garantir que está visível por padrão
     
     if (card) {
@@ -633,9 +748,17 @@ function renderCardSlot(slot, card, cardNumber) {
             });
         });
     } else {
-        // Carta não existe - deixar slot vazio mas visível
+        // Carta não existe na coleção (lacuna na numeração, ex.: SRL sem #48).
         slot.classList.add('empty');
-        slot.style.display = 'none'; // Ocultar completamente
+        if (searchTerm || cardNumber === undefined || cardNumber === null) {
+            // Em busca, o slot continua oculto (comportamento original: mostra só os resultados)
+            slot.style.display = 'none';
+        } else {
+            // Sem busca: manter o slot visível como placeholder para não deslocar a grade
+            // (display:none remove o item do grid e puxa as cartas seguintes uma posição)
+            slot.title = `Carta #${cardNumber} não cadastrada nesta coleção`;
+            slot.innerHTML = `<div class="card-number-missing">#${cardNumber}</div>`;
+        }
     }
 }
 

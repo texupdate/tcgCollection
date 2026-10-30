@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Incrementa a versao do app Android offline (patch) e versionCode.
+Incrementa a versao do app Android (patch) e versionCode.
 
 Uso:
     python outros/android_version_bump.py

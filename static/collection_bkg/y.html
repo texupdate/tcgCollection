@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<!-- saved from url=(0034)http://127.0.0.1:5000/manage_cards -->
+<html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Cartas - TCG Collection</title>
+    <link rel="stylesheet" href="./y_files/manage.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🃏 Gerenciar Cartas</h1>
+            <div class="nav-buttons">
+                <a href="http://127.0.0.1:5000/" class="btn btn-secondary">← Voltar ao Início</a>
+                <a href="http://127.0.0.1:5000/viewer" class="btn btn-secondary">📖 Visualizar Álbum</a>
+                <a href="http://127.0.0.1:5000/manage_collections" class="btn btn-secondary">📁 Gerenciar Pastas</a>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="card">
+            <h2>🔍 Filtros</h2>
+            <div class="filters">
+                <div class="form-group">
+                    <label for="filter-collection">Coleção:</label>
+                    <select id="filter-collection"><option value="">Todas as coleções</option><option value="1">AST</option><option value="2">CRV</option><option value="3">CT2</option><option value="4">DB2</option><option value="5">DCR</option><option value="6">DOR</option><option value="7">DR2</option><option value="8">DR3</option><option value="9">EP1</option><option value="10">FET</option><option value="11">IOC</option><option value="12">JUMP</option><option value="13">JUSH</option><option value="14">LCJW</option><option value="15">LCKC</option><option value="16">LOB</option><option value="17">LOD</option><option value="18">LON</option><option value="19">MAMA</option><option value="20">MDP2</option><option value="21">MFC</option><option value="22">MP1</option><option value="23">MRD</option><option value="24">PGD</option><option value="25">PP01</option><option value="26">PRC1</option><option value="27">PSV</option><option value="28">RDS</option><option value="29">ROTA</option><option value="30">SBC2</option><option value="31">SD6</option><option value="32">SDK</option><option value="33">SDP</option><option value="34">SDWD</option><option value="35">SDY</option><option value="36">SECE</option><option value="37">SOD</option><option value="38">SRL</option><option value="39">SYE</option><option value="40">TP1</option><option value="41">TP2</option><option value="42">HA01</option><option value="43">TSHD</option><option value="44">ABPF</option><option value="45">SOVR</option><option value="46">ANPR</option><option value="47">RGBT</option><option value="48">CRMS</option><option value="49">CSOC</option><option value="50">TDGS</option><option value="51">POTD</option><option value="52">CDIP</option><option value="53">STON</option><option value="54">FOTB</option><option value="55">TAEV</option><option value="56">GLAS</option><option value="57">PTDN</option><option value="58">LODT</option><option value="59">EOJ</option><option value="60">SOI</option><option value="61">EEN</option><option value="62">TLM</option><option value="63">SDJ</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="filter-search">Buscar carta:</label>
+                    <input type="text" id="filter-search" placeholder="Digite o nome da carta...">
+                </div>
+                <div class="form-group">
+                    <label for="filter-tipo">Tipo:</label>
+                    <select id="filter-tipo">
+                        <option value="">Todos</option>
+                        <option value="Konami">Konami (Oficial)</option>
+                        <option value="Orica">Orica (Custom)</option>
+                    </select>
+                </div>
+                <button onclick="loadCards()" class="btn btn-primary">Buscar</button>
+            </div>
+        </div>
+
+        <!-- Lista de cartas -->
+        <div class="card">
+            <div class="cards-header">
+                <h2>📋 Cartas</h2>
+                <div class="add-actions">
+                    <button onclick="showAddCardForm('single')" class="btn btn-primary">➕ Adicionar Carta</button>
+                    <button onclick="showAddCardForm('bulk')" class="btn btn-secondary">📥 Adição Massiva</button>
+                </div>
+            </div>
+
+            <div id="add-card-panel" class="add-card-panel" style="display: none;">
+                <div class="panel-tabs">
+                    <button id="tab-single" class="tab-btn active" onclick="switchAddTab('single')">Unitário</button>
+                    <button id="tab-bulk" class="tab-btn" onclick="switchAddTab('bulk')">Massivo</button>
+                    <button class="tab-btn tab-close" onclick="hideAddCardPanel()">Fechar</button>
+                </div>
+
+                <div id="single-form" class="panel-body">
+                    <h3>Cadastro Unitário</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="add-collection">Coleção</label>
+                            <select id="add-collection"><option value="">Selecione a coleção</option><option value="1">AST</option><option value="2">CRV</option><option value="3">CT2</option><option value="4">DB2</option><option value="5">DCR</option><option value="6">DOR</option><option value="7">DR2</option><option value="8">DR3</option><option value="9">EP1</option><option value="10">FET</option><option value="11">IOC</option><option value="12">JUMP</option><option value="13">JUSH</option><option value="14">LCJW</option><option value="15">LCKC</option><option value="16">LOB</option><option value="17">LOD</option><option value="18">LON</option><option value="19">MAMA</option><option value="20">MDP2</option><option value="21">MFC</option><option value="22">MP1</option><option value="23">MRD</option><option value="24">PGD</option><option value="25">PP01</option><option value="26">PRC1</option><option value="27">PSV</option><option value="28">RDS</option><option value="29">ROTA</option><option value="30">SBC2</option><option value="31">SD6</option><option value="32">SDK</option><option value="33">SDP</option><option value="34">SDWD</option><option value="35">SDY</option><option value="36">SECE</option><option value="37">SOD</option><option value="38">SRL</option><option value="39">SYE</option><option value="40">TP1</option><option value="41">TP2</option><option value="42">HA01</option><option value="43">TSHD</option><option value="44">ABPF</option><option value="45">SOVR</option><option value="46">ANPR</option><option value="47">RGBT</option><option value="48">CRMS</option><option value="49">CSOC</option><option value="50">TDGS</option><option value="51">POTD</option><option value="52">CDIP</option><option value="53">STON</option><option value="54">FOTB</option><option value="55">TAEV</option><option value="56">GLAS</option><option value="57">PTDN</option><option value="58">LODT</option><option value="59">EOJ</option><option value="60">SOI</option><option value="61">EEN</option><option value="62">TLM</option><option value="63">SDJ</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add-number">Número da Coleção</label>
+                            <input type="number" id="add-number" min="0" placeholder="Ex: 0 ou 54">
+                        </div>
+                        <div class="form-group">
+                            <label for="add-name">Nome da Carta</label>
+                            <input type="text" id="add-name" placeholder="Ex: Relinquished">
+                        </div>
+                        <div class="form-group">
+                            <label for="add-quantity">Quantidade</label>
+                            <input type="number" id="add-quantity" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="add-type">Tipo</label>
+                            <select id="add-type">
+                                <option value="Konami">Konami</option>
+                                <option value="Orica">Orica</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add-rarity">Raridade</label>
+                            <input type="text" id="add-rarity" placeholder="Ex: Ultra Rare">
+                        </div>
+                        <div class="form-group">
+                            <label for="add-passcode">Pass Code</label>
+                            <input type="text" id="add-passcode" placeholder="Ex: 89631139">
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label for="add-image">URL da Imagem</label>
+                            <input type="text" id="add-image" placeholder="https://...">
+                        </div>
+                    </div>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary" onclick="submitSingleCard()">Salvar Carta</button>
+                    </div>
+                </div>
+
+                <div id="bulk-form" class="panel-body" style="display: none;">
+                    <h3>Cadastro Massivo</h3>
+                    <p class="bulk-help">Formato único: colecao;numero;nome;quantidade;tipo;raridade;image_url;pass_code</p>
+                    <p class="bulk-help">Campos obrigatórios por linha: colecao;numero;nome. Quantidade padrão = 0 e tipo padrão = Konami.</p>
+                    <div class="form-group">
+                        <label for="bulk-input">Linhas para importar</label>
+                        <textarea id="bulk-input" rows="8" placeholder="SDK;54;Relinquished;2;Konami;Ultra Rare;https://...
+MRD;55;Delinquent Duo;1;Konami;Super Rare"></textarea>
+                    </div>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary" onclick="submitBulkCards()">Importar Lote</button>
+                    </div>
+                    <div id="bulk-result" class="bulk-result" style="display: none;"></div>
+                </div>
+            </div>
+            
+            <div id="cards-list" class="cards-table"><p class="empty-message">Nenhuma carta encontrada</p></div>
+            
+            <!-- Paginação -->
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        const cardsPerPage = 50;
+        let totalCards = 0;
+        // Cache-busting de miniaturas apos alterar passcode (id da carta -> timestamp)
+        const imageCacheBust = {};
+        const PASSCODE_MAX_DIGITS = 10;
+
+        function cardImageSrc(card) {
+            if (!card.image_url) return '';
+            const bust = imageCacheBust[card.id];
+            if (!bust) return card.image_url;
+            return card.image_url + (card.image_url.includes('?') ? '&' : '?') + 'v=' + bust;
+        }
+
+        // Valida passcode digitado. Retorna { value } ou { error }.
+        function parsePasscodeInput(raw) {
+            const text = String(raw || '').trim();
+            if (!text) return { error: 'Informe o passcode.' };
+            if (!/^\d+$/.test(text)) return { error: 'O passcode deve conter apenas dígitos.' };
+            const normalized = text.replace(/^0+/, '');
+            if (!normalized) return { error: 'O passcode deve ser maior que 0.' };
+            if (normalized.length > PASSCODE_MAX_DIGITS) {
+                return { error: `O passcode deve ter no máximo ${PASSCODE_MAX_DIGITS} dígitos.` };
+            }
+            return { value: parseInt(normalized, 10) };
+        }
+
+        // Carregar coleções no filtro
+        async function loadCollections() {
+            try {
+                const response = await fetch('/api/collections');
+                const collections = await response.json();
+                
+                const filterSelect = document.getElementById('filter-collection');
+                const addSelect = document.getElementById('add-collection');
+
+                filterSelect.innerHTML = '<option value="">Todas as coleções</option>';
+                addSelect.innerHTML = '<option value="">Selecione a coleção</option>';
+
+                collections.forEach(col => {
+                    const filterOption = document.createElement('option');
+                    filterOption.value = col.id;
+                    filterOption.textContent = col.name;
+                    filterSelect.appendChild(filterOption);
+
+                    const addOption = document.createElement('option');
+                    addOption.value = col.id;
+                    addOption.textContent = col.name;
+                    addSelect.appendChild(addOption);
+                });
+            } catch (error) {
+                console.error('Erro ao carregar coleções:', error);
+            }
+        }
+
+        // Carregar cartas com paginação
+        async function loadCards(page = 1) {
+            currentPage = page;
+            const collectionId = document.getElementById('filter-collection').value;
+            const search = document.getElementById('filter-search').value;
+            const tipo = document.getElementById('filter-tipo').value;
+
+            try {
+                // Construir URL com filtros
+                let url = '/api/cards?';
+                if (collectionId) url += `collection_id=${collectionId}&`;
+                if (search) url += `search=${encodeURIComponent(search)}&`;
+                if (tipo) url += `tipoOrigem=${tipo}&`;
+
+                const response = await fetch(url);
+                const allCards = await response.json();
+
+                // Aplicar paginação no cliente
+                totalCards = allCards.length;
+                const start = (currentPage - 1) * cardsPerPage;
+                const end = start + cardsPerPage;
+                const cards = allCards.slice(start, end);
+
+                displayCards(cards);
+                displayPagination();
+            } catch (error) {
+                console.error('Erro ao carregar cartas:', error);
+                document.getElementById('cards-list').innerHTML = 
+                    '<p class="empty-message">Erro ao carregar cartas</p>';
+            }
+        }
+
+        // Exibir cartas
+        function displayCards(cards) {
+            const container = document.getElementById('cards-list');
+            
+            if (cards.length === 0) {
+                container.innerHTML = '<p class="empty-message">Nenhuma carta encontrada</p>';
+                return;
+            }
+
+            const table = `
+                <table class="cards-table-elem">
+                    <thead>
+                        <tr>
+                            <th>Coleção</th>
+                            <th>#</th>
+                            <th>Nome</th>
+                            <th>Tipo</th>
+                            <th>Quantidade</th>
+                            <th>Pass Code</th>
+                            <th>Raridade</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${cards.map(card => `
+                            <tr>
+                                <td>${card.collection_name || 'N/A'}</td>
+                                <td>#${String(card.collection_number).padStart(3, '0')}</td>
+                                <td>
+                                    <div class="card-name-cell">
+                                        ${card.image_url ? `<img src="${cardImageSrc(card)}" alt="${card.name}" class="card-thumbnail">` : ''}
+                                        <span>${card.name}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge ${card.tipoOrigem === 'Orica' ? 'badge-orica' : 'badge-konami'} badge-clickable" 
+                                          onclick="toggleCardOrigem(${card.id})" 
+                                          title="Clique para alternar">
+                                        ${card.tipoOrigem === 'Orica' ? '🎨 ORICA' : '✨ KONAMI'}
+                                    </span>
+                                </td>
+                                <td><span class="quantity-badge">${card.quantity}</span></td>
+                                <td>${card.card_number || '-'}</td>
+                                <td>${card.rarity || '-'}</td>
+                                <td class="actions-cell">
+                                    <button onclick="editCard(${card.id}, ${card.quantity})" class="btn-sm btn-edit">✏️ Qtd</button>
+                                    <button onclick='editPassCode(${card.id}, ${JSON.stringify(card.card_number || '')})' class="btn-sm btn-edit">🔐 Pass</button>
+                                    <button onclick="deleteCard(${card.id}, '${card.name}')" class="btn-sm btn-delete">🗑️</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = table;
+        }
+
+        // Exibir paginação
+        function displayPagination() {
+            const totalPages = Math.ceil(totalCards / cardsPerPage);
+            const container = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '<div class="pagination-buttons">';
+            
+            // Botão anterior
+            if (currentPage > 1) {
+                html += `<button onclick="loadCards(${currentPage - 1})" class="btn-pagination">← Anterior</button>`;
+            }
+
+            // Números de página
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+
+            if (startPage > 1) {
+                html += `<button onclick="loadCards(1)" class="btn-pagination">1</button>`;
+                if (startPage > 2) html += '<span class="pagination-dots">...</span>';
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button onclick="loadCards(${i})" class="btn-pagination ${i === currentPage ? 'active' : ''}">${i}</button>`;
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) html += '<span class="pagination-dots">...</span>';
+                html += `<button onclick="loadCards(${totalPages})" class="btn-pagination">${totalPages}</button>`;
+            }
+
+            // Botão próximo
+            if (currentPage < totalPages) {
+                html += `<button onclick="loadCards(${currentPage + 1})" class="btn-pagination">Próximo →</button>`;
+            }
+
+            html += '</div>';
+            html += `<p class="pagination-info">Mostrando ${(currentPage - 1) * cardsPerPage + 1}-${Math.min(currentPage * cardsPerPage, totalCards)} de ${totalCards} cartas</p>`;
+
+            container.innerHTML = html;
+        }
+
+        // Adicionar carta
+        function showAddCardForm(mode = 'single') {
+            document.getElementById('add-card-panel').style.display = 'block';
+            switchAddTab(mode);
+            document.getElementById('add-card-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function hideAddCardPanel() {
+            document.getElementById('add-card-panel').style.display = 'none';
+        }
+
+        function switchAddTab(mode) {
+            const singleForm = document.getElementById('single-form');
+            const bulkForm = document.getElementById('bulk-form');
+            const tabSingle = document.getElementById('tab-single');
+            const tabBulk = document.getElementById('tab-bulk');
+
+            if (mode === 'bulk') {
+                singleForm.style.display = 'none';
+                bulkForm.style.display = 'block';
+                tabSingle.classList.remove('active');
+                tabBulk.classList.add('active');
+            } else {
+                singleForm.style.display = 'block';
+                bulkForm.style.display = 'none';
+                tabSingle.classList.add('active');
+                tabBulk.classList.remove('active');
+            }
+        }
+
+        async function submitSingleCard() {
+            const payload = {
+                collection_id: parseInt(document.getElementById('add-collection').value, 10),
+                collection_number: parseInt(document.getElementById('add-number').value, 10),
+                name: (document.getElementById('add-name').value || '').trim(),
+                quantity: parseInt(document.getElementById('add-quantity').value || '0', 10),
+                tipoOrigem: document.getElementById('add-type').value,
+                rarity: (document.getElementById('add-rarity').value || '').trim() || null,
+                card_number: (document.getElementById('add-passcode').value || '').trim() || null,
+                image_url: (document.getElementById('add-image').value || '').trim() || null
+            };
+
+            if (!payload.collection_id || Number.isNaN(payload.collection_number) || !payload.name) {
+                alert('Preencha os campos obrigatórios: Coleção, Número e Nome.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/cards', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const body = await response.json();
+                if (!response.ok) {
+                    alert(`Erro ao cadastrar carta: ${body.message || 'Falha na operação'}`);
+                    return;
+                }
+
+                alert('Carta cadastrada com sucesso!');
+                document.getElementById('add-number').value = '';
+                document.getElementById('add-name').value = '';
+                document.getElementById('add-quantity').value = '0';
+                document.getElementById('add-rarity').value = '';
+                document.getElementById('add-passcode').value = '';
+                document.getElementById('add-image').value = '';
+                loadCards(currentPage);
+            } catch (error) {
+                console.error('Erro no cadastro unitário:', error);
+                alert('Erro ao cadastrar carta.');
+            }
+        }
+
+        function parseBulkInput(text) {
+            const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            const cards = [];
+            const parseErrors = [];
+
+            lines.forEach((line, index) => {
+                const delimiter = line.includes(';') ? ';' : ',';
+                const parts = line.split(delimiter).map(part => part.trim());
+
+                if (parts.length < 2) {
+                    parseErrors.push(`Linha ${index + 1}: formato inválido.`);
+                    return;
+                }
+
+                if (parts.length < 3) {
+                    parseErrors.push(`Linha ${index + 1}: use colecao;numero;nome;...`);
+                    return;
+                }
+
+                const collectionName = parts[0];
+                const collectionNumberRaw = parts[1];
+                const name = parts[2];
+                const quantityRaw = parts[3];
+                const tipoOrigem = parts[4] || 'Konami';
+                const rarity = parts[5] || null;
+                const imageUrl = parts[6] || null;
+                const cardNumber = parts[7] || null;
+
+                const normalizedNumber = (collectionNumberRaw || '').trim().toUpperCase();
+                let collectionNumber = parseInt(normalizedNumber, 10);
+                if (Number.isNaN(collectionNumber)) {
+                    const match = normalizedNumber.match(/(\d+)$/);
+                    if (match) {
+                        collectionNumber = parseInt(match[1], 10);
+                    }
+                }
+                const quantity = quantityRaw ? parseInt(quantityRaw, 10) : 0;
+
+                if (!collectionName || Number.isNaN(collectionNumber) || !name) {
+                    parseErrors.push(`Linha ${index + 1}: coleção, número ou nome inválido.`);
+                    return;
+                }
+
+                cards.push({
+                    collection_name: collectionName,
+                    collection_number: collectionNumber,
+                    name,
+                    quantity: Number.isNaN(quantity) ? 0 : quantity,
+                    tipoOrigem,
+                    rarity,
+                    image_url: imageUrl,
+                    card_number: cardNumber
+                });
+            });
+
+            return { cards, parseErrors };
+        }
+
+        async function submitBulkCards() {
+            const input = document.getElementById('bulk-input').value;
+            const resultBox = document.getElementById('bulk-result');
+
+            const { cards, parseErrors } = parseBulkInput(input);
+            if (cards.length === 0) {
+                alert('Nenhuma linha válida para importar.');
+                return;
+            }
+
+            if (parseErrors.length > 0 && !confirm(`Foram detectados ${parseErrors.length} erros de parse. Deseja continuar com as linhas válidas?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/cards/bulk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cards })
+                });
+
+                const result = await response.json();
+                if (!response.ok) {
+                    alert(`Erro na importação: ${result.message || 'Falha na operação'}`);
+                    return;
+                }
+
+                const errorLines = (result.errors || [])
+                    .slice(0, 10)
+                    .map(err => `Linha ${err.line}: ${err.message}`)
+                    .join('<br>');
+
+                resultBox.style.display = 'block';
+                resultBox.innerHTML = `
+                    <strong>Importação concluída.</strong><br>
+                    Inseridas: ${result.created_count || 0}<br>
+                    Erros: ${result.error_count || 0}
+                    ${parseErrors.length ? `<br>Erros de parse: ${parseErrors.length}` : ''}
+                    ${errorLines ? `<hr>${errorLines}` : ''}
+                `;
+
+                if ((result.created_count || 0) > 0) {
+                    loadCards(currentPage);
+                }
+            } catch (error) {
+                console.error('Erro na importação massiva:', error);
+                alert('Erro ao importar lote de cartas.');
+            }
+        }
+
+        // Editar carta
+        async function editCard(id, currentQuantity) {
+            const newQuantityRaw = prompt('Digite a nova quantidade desta carta:', currentQuantity);
+
+            if (newQuantityRaw === null) {
+                return;
+            }
+
+            const newQuantity = parseInt(newQuantityRaw, 10);
+
+            if (Number.isNaN(newQuantity) || newQuantity < 0) {
+                alert('Quantidade invalida. Informe um numero inteiro maior ou igual a 0.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/cards/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ quantity: newQuantity })
+                });
+
+                if (response.ok) {
+                    alert('Quantidade atualizada com sucesso!');
+                    loadCards(currentPage);
+                } else {
+                    const error = await response.json();
+                    alert(`Erro ao atualizar quantidade: ${error.message || 'Falha na atualizacao'}`);
+                }
+            } catch (error) {
+                console.error('Erro ao atualizar quantidade:', error);
+                alert('Erro ao atualizar quantidade.');
+            }
+        }
+
+        async function editPassCode(id, currentPassCode) {
+            const newPassCodeRaw = prompt('Digite o novo pass code (vazio para remover):', currentPassCode || '');
+
+            if (newPassCodeRaw === null) {
+                return;
+            }
+
+            // Vazio: mantém o comportamento anterior (remover passcode)
+            if (newPassCodeRaw.trim() === '') {
+                if (!confirm('Remover o pass code desta carta?')) return;
+                try {
+                    const response = await fetch(`/api/cards/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ card_number: null })
+                    });
+                    if (response.ok) {
+                        alert('Pass code removido com sucesso!');
+                        loadCards(currentPage);
+                    } else {
+                        const error = await response.json();
+                        alert(`Erro ao remover pass code: ${error.message || 'Falha na atualizacao'}`);
+                    }
+                } catch (error) {
+                    console.error('Erro ao remover pass code:', error);
+                    alert('Erro ao remover pass code.');
+                }
+                return;
+            }
+
+            const parsed = parsePasscodeInput(newPassCodeRaw);
+            if (parsed.error) {
+                alert(parsed.error);
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/cards/${id}/passcode`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ passcode: parsed.value })
+                });
+
+                let data = null;
+                try { data = await response.json(); } catch (_) { data = null; }
+
+                if (response.ok) {
+                    imageCacheBust[id] = Date.now();
+                    alert(data && data.image_url_changed
+                        ? 'Pass code atualizado e imagem recarregada!'
+                        : 'Pass code atualizado com sucesso!');
+                    loadCards(currentPage);
+                } else if (response.status === 409) {
+                    const conflict = data && data.conflict;
+                    const detail = conflict
+                        ? `\n\nCarta conflitante: #${conflict.collection_number} - ${conflict.name} (id ${conflict.id})`
+                        : '';
+                    alert(`${(data && data.message) || 'Conflito de pass code.'}${detail}`);
+                } else {
+                    const fallback = response.status === 404 ? 'Carta nao encontrada' : 'Falha na atualizacao';
+                    alert(`Erro ao atualizar pass code: ${(data && data.message) || fallback}`);
+                }
+            } catch (error) {
+                console.error('Erro ao atualizar pass code:', error);
+                alert('Erro de rede ao atualizar pass code.');
+            }
+        }
+
+        // Deletar carta
+        async function deleteCard(id, name) {
+            if (!confirm(`Tem certeza que deseja deletar a carta "${name}"?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/cards/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    alert('Carta deletada com sucesso!');
+                    loadCards(currentPage);
+                } else {
+                    alert('Erro ao deletar carta');
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                alert('Erro ao deletar carta');
+            }
+        }
+
+        // Alternar entre Konami e Orica
+        async function toggleCardOrigem(cardId) {
+            try {
+                const response = await fetch(`/api/cards/${cardId}/toggle-origem`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    loadCards(); // Recarregar lista para atualizar
+                } else {
+                    alert('Erro ao alternar origem da carta');
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                alert('Erro ao alternar origem da carta');
+            }
+        }
+
+        // Inicializar
+        loadCollections();
+        loadCards();
+        
+        // Adicionar listener para Enter no campo de busca
+        document.getElementById('filter-search').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                loadCards();
+            }
+        });
+    </script>
+
+    <style>
+        .filters {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .cards-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .add-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .add-card-panel {
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 20px;
+            background: #fafbff;
+        }
+
+        .panel-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+
+        .tab-btn.tab-close {
+            margin-left: auto;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .form-group-full {
+            grid-column: 1 / -1;
+        }
+
+        .panel-body h3 {
+            margin-bottom: 12px;
+        }
+
+        .panel-actions {
+            margin-top: 12px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .bulk-help {
+            margin: 6px 0;
+            color: #4b5563;
+            font-size: 0.9em;
+        }
+
+        #bulk-input {
+            width: 100%;
+            font-family: Consolas, monospace;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 10px;
+            resize: vertical;
+        }
+
+        .bulk-result {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            background: #f3f4f6;
+            color: #111827;
+            font-size: 0.9em;
+            border: 1px solid #d1d5db;
+        }
+
+        .cards-table-elem {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .cards-table-elem th,
+        .cards-table-elem td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .cards-table-elem th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .cards-table-elem tr:hover {
+            background: #f8f9fa;
+        }
+
+        .card-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-thumbnail {
+            width: 40px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            font-weight: bold;
+        }
+
+        .badge-orica {
+            background: #f5576c;
+            color: white;
+        }
+
+        .badge-konami {
+            background: #4facfe;
+            color: white;
+        }
+
+        .badge-clickable {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .badge-clickable:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .badge-clickable:active {
+            transform: scale(0.95);
+        }
+
+        .quantity-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+
+        .actions-cell {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.2s;
+        }
+
+        .btn-sm.btn-edit {
+            background: #4facfe;
+            color: white;
+        }
+
+        .btn-sm.btn-delete {
+            background: #f5576c;
+            color: white;
+        }
+
+        .pagination {
+            margin-top: 30px;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .btn-pagination {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-pagination:hover {
+            background: #f0f0f0;
+        }
+
+        .btn-pagination.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pagination-dots {
+            padding: 0 8px;
+            color: #999;
+        }
+
+        .pagination-info {
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+            .filters {
+                grid-template-columns: 1fr;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .add-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .cards-table-elem {
+                font-size: 0.85em;
+            }
+
+            .card-thumbnail {
+                width: 30px;
+                height: 42px;
+            }
+        }
+    </style>
+
+</body></html>

@@ -65,6 +65,47 @@ Atualiza uma carta existente
 
 **Body:** Mesmos campos do POST
 
+#### PATCH /api/cards/{id}/passcode
+Atualiza o passcode (id da carta Yu-Gi-Oh, armazenado em `card_number`) e recalcula `image_url`
+para `https://images.ygoprodeck.com/images/cards/{passcode}.jpg`. Nao existe cache de imagem no
+servidor; a URL nova invalida caches de navegador/app (indexados pela URL). Apos alterar, reexporte
+a seed Android (`python outros/export_offline_seed.py`).
+
+**Body:**
+```json
+{ "passcode": 46986414 }
+```
+`passcode`: inteiro ou string numerica (1 a 10 digitos, > 0). Zeros a esquerda sao removidos.
+
+**Respostas:**
+- `200` - carta atualizada (campos de `GET /api/cards/{id}` + `previous_passcode`, `previous_image_url`, `image_url_changed`). Header `Cache-Control: no-store`.
+- `400` - `{"message": "..."}` payload invalido / passcode ausente, nao numerico, <= 0 ou > 10 digitos.
+- `404` - `{"message": "Carta nao encontrada"}`.
+- `409` - outra carta da **mesma colecao** ja usa o passcode: `{"message": "...", "conflict": {"id", "collection_number", "name"}}`. O mesmo passcode em colecoes diferentes e permitido.
+
+**Uso na interface web:**
+- Álbum (`/viewer`): ao ampliar uma carta, o campo "Pass Code" + botão "🔐 Alterar passcode" chama este endpoint (`static/book.js`).
+- Gerenciar Cartas: botão "🔐 Pass" (`templates/manage_cards.html`). Passcode vazio no prompt continua removendo o passcode via `PUT /api/cards/{id}`.
+- O cliente valida (apenas dígitos, 1-10, > 0), exibe `message` e, no 409, a carta em `conflict`. Após o 200, a imagem é recarregada com `?v=<timestamp>` (somente no cliente; o `image_url` salvo permanece sem o parâmetro).
+
+#### PATCH /api/cards/{id}/name
+Atualiza somente o nome da carta. O valor recebe `trim`, nao pode ser vazio e tem no maximo 200
+caracteres. `updated_at` e sempre atualizado. Apos alterar, reexporte a seed Android
+(`python outros/export_offline_seed.py`) se o app offline precisar do novo nome.
+
+**Body:**
+```json
+{ "name": "Dark Magician" }
+```
+
+**Respostas:**
+- `200` - carta atualizada (campos de `GET /api/cards/{id}` + `previous_name`, `name_changed`). Header `Cache-Control: no-store`.
+- `400` - `{"message": "..."}` payload invalido / `name` ausente, nao textual, vazio (ou so espacos) ou > 200 caracteres.
+- `404` - `{"message": "Carta nao encontrada"}`.
+
+**Uso na interface web:**
+- Gerenciar Cartas: botao "📝 Nome" (`templates/manage_cards.html`) abre um prompt, valida no cliente, chama este endpoint, exibe sucesso/erro e recarrega a lista.
+
 #### DELETE /api/cards/{id}
 Remove uma carta da coleção
 

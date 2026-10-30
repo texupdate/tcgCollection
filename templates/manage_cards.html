@@ -130,6 +130,51 @@
         let currentPage = 1;
         const cardsPerPage = 50;
         let totalCards = 0;
+        // Cache-busting de miniaturas apos alterar passcode (id da carta -> timestamp)
+        const imageCacheBust = {};
+        const PASSCODE_MAX_DIGITS = 10;
+
+        function cardImageSrc(card) {
+            if (!card.image_url) return '';
+            const bust = imageCacheBust[card.id];
+            if (!bust) return card.image_url;
+            return card.image_url + (card.image_url.includes('?') ? '&' : '?') + 'v=' + bust;
+        }
+
+        const CARD_NAME_MAX_LENGTH = 200;
+
+        // Escapa texto para uso seguro em HTML/atributos (nomes com ' " < > &)
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Valida nome digitado. Retorna { value } ou { error }.
+        function parseCardNameInput(raw) {
+            const text = String(raw || '').trim();
+            if (!text) return { error: 'O nome da carta não pode ser vazio.' };
+            if (text.length > CARD_NAME_MAX_LENGTH) {
+                return { error: `O nome deve ter no máximo ${CARD_NAME_MAX_LENGTH} caracteres.` };
+            }
+            return { value: text };
+        }
+
+        // Valida passcode digitado. Retorna { value } ou { error }.
+        function parsePasscodeInput(raw) {
+            const text = String(raw || '').trim();
+            if (!text) return { error: 'Informe o passcode.' };
+            if (!/^\d+$/.test(text)) return { error: 'O passcode deve conter apenas dígitos.' };
+            const normalized = text.replace(/^0+/, '');
+            if (!normalized) return { error: 'O passcode deve ser maior que 0.' };
+            if (normalized.length > PASSCODE_MAX_DIGITS) {
+                return { error: `O passcode deve ter no máximo ${PASSCODE_MAX_DIGITS} dígitos.` };
+            }
+            return { value: parseInt(normalized, 10) };
+        }
 
         // Carregar coleções no filtro
         async function loadCollections() {
@@ -221,8 +266,8 @@
                                 <td>#${String(card.collection_number).padStart(3, '0')}</td>
                                 <td>
                                     <div class="card-name-cell">
-                                        ${card.image_url ? `<img src="${card.image_url}" alt="${card.name}" class="card-thumbnail">` : ''}
-                                        <span>${card.name}</span>
+                                        ${card.image_url ? `<img src="${cardImageSrc(card)}"                                         alt="${escapeHtml(card.name)}" class="card-thumbnail">` : ''}
+                                                                                <span>${escapeHtml(card.name)}</span>
                                     </div>
                                 </td>
                                 <td>
@@ -238,7 +283,8 @@
                                 <td class="actions-cell">
                                     <button onclick="editCard(${card.id}, ${card.quantity})" class="btn-sm btn-edit">✏️ Qtd</button>
                                     <button onclick='editPassCode(${card.id}, ${JSON.stringify(card.card_number || '')})' class="btn-sm btn-edit">🔐 Pass</button>
-                                    <button onclick="deleteCard(${card.id}, '${card.name}')" class="btn-sm btn-delete">🗑️</button>
+                                    <button onclick="editCardName(${card.id}, ${escapeHtml(JSON.stringify(card.name || ''))})" class="btn-sm btn-edit">📝 Nome</button>
+                                    <button onclick="deleteCard(${card.id}, ${escapeHtml(JSON.stringify(card.name || ''))})" class="btn-sm btn-delete">🗑️</button>
                                 </td>
                             </tr>
                         `).join('')}
@@ -519,25 +565,103 @@
                 return;
             }
 
-            const normalizedPassCode = newPassCodeRaw.trim();
+            // Vazio: mantém o comportamento anterior (remover passcode)
+            if (newPassCodeRaw.trim() === '') {
+                if (!confirm('Remover o pass code desta carta?')) return;
+                try {
+                    const response = await fetch(`/api/cards/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ card_number: null })
+                    });
+                    if (response.ok) {
+                        alert('Pass code removido com sucesso!');
+                        loadCards(currentPage);
+                    } else {
+                        const error = await response.json();
+                        alert(`Erro ao remover pass code: ${error.message || 'Falha na atualizacao'}`);
+                    }
+                } catch (error) {
+                    console.error('Erro ao remover pass code:', error);
+                    alert('Erro ao remover pass code.');
+                }
+                return;
+            }
+
+            const parsed = parsePasscodeInput(newPassCodeRaw);
+            if (parsed.error) {
+                alert(parsed.error);
+                return;
+            }
 
             try {
-                const response = await fetch(`/api/cards/${id}`, {
-                    method: 'PUT',
+                const response = await fetch(`/api/cards/${id}/passcode`, {
+                    method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ card_number: normalizedPassCode || null })
+                    body: JSON.stringify({ passcode: parsed.value })
                 });
 
+                let data = null;
+                try { data = await response.json(); } catch (_) { data = null; }
+
                 if (response.ok) {
-                    alert('Pass code atualizado com sucesso!');
+                    imageCacheBust[id] = Date.now();
+                    alert(data && data.image_url_changed
+                        ? 'Pass code atualizado e imagem recarregada!'
+                        : 'Pass code atualizado com sucesso!');
                     loadCards(currentPage);
+                } else if (response.status === 409) {
+                    const conflict = data && data.conflict;
+                    const detail = conflict
+                        ? `\n\nCarta conflitante: #${conflict.collection_number} - ${conflict.name} (id ${conflict.id})`
+                        : '';
+                    alert(`${(data && data.message) || 'Conflito de pass code.'}${detail}`);
                 } else {
-                    const error = await response.json();
-                    alert(`Erro ao atualizar pass code: ${error.message || 'Falha na atualizacao'}`);
+                    const fallback = response.status === 404 ? 'Carta nao encontrada' : 'Falha na atualizacao';
+                    alert(`Erro ao atualizar pass code: ${(data && data.message) || fallback}`);
                 }
             } catch (error) {
                 console.error('Erro ao atualizar pass code:', error);
-                alert('Erro ao atualizar pass code.');
+                alert('Erro de rede ao atualizar pass code.');
+            }
+        }
+
+        // Editar nome da carta (PATCH /api/cards/{id}/name)
+        async function editCardName(id, currentName) {
+            const newNameRaw = prompt('Digite o novo nome da carta:', currentName || '');
+
+            if (newNameRaw === null) {
+                return;
+            }
+
+            const parsed = parseCardNameInput(newNameRaw);
+            if (parsed.error) {
+                alert(parsed.error);
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/cards/${id}/name`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: parsed.value })
+                });
+
+                let data = null;
+                try { data = await response.json(); } catch (_) { data = null; }
+
+                if (response.ok) {
+                    alert(data && data.name_changed === false
+                        ? 'Nome mantido (sem alterações).'
+                        : 'Nome atualizado com sucesso!');
+                    loadCards(currentPage);
+                } else {
+                    const fallback = response.status === 404 ? 'Carta nao encontrada' : 'Falha na atualizacao';
+                    alert(`Erro ao atualizar nome: ${(data && data.message) || fallback}`);
+                }
+            } catch (error) {
+                console.error('Erro ao atualizar nome:', error);
+                alert('Erro de rede ao atualizar nome.');
             }
         }
 

@@ -19,29 +19,11 @@ val appVersionCode = (versionProps.getProperty("VERSION_CODE") ?: "1").toInt()
 val appVersionName = versionProps.getProperty("VERSION_NAME") ?: "0.0.1"
 
 android {
-    namespace = "com.texupdate.tcgcollectionoffline"
+    namespace = "com.texupdate.tcgcollection"
     compileSdk = 35
 
-    flavorDimensions += "mode"
-
-    productFlavors {
-        create("offline") {
-            dimension = "mode"
-            applicationIdSuffix = ".offline"
-            versionNameSuffix = "-offline"
-            buildConfigField("boolean", "USE_OFFLINE_ASSETS", "true")
-        }
-
-        create("online") {
-            dimension = "mode"
-            applicationIdSuffix = ".online"
-            versionNameSuffix = "-online"
-            buildConfigField("boolean", "USE_OFFLINE_ASSETS", "false")
-        }
-    }
-
     defaultConfig {
-        applicationId = "com.texupdate.tcgcollectionoffline"
+        applicationId = "com.texupdate.tcgcollection"
         minSdk = 26
         targetSdk = 35
         versionCode = appVersionCode
@@ -71,7 +53,6 @@ android {
 
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 }
 

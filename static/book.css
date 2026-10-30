@@ -468,6 +468,12 @@ body::before {
     opacity: 0.3;
 }
 
+.card-slot.empty .card-number-missing {
+    color: #999;
+    font-weight: bold;
+    margin-top: 6px;
+}
+
 .card-content {
     width: 100%;
     height: 100%;
@@ -770,6 +776,63 @@ body::before {
 .zoom-origem-btn:hover {
     background: #6f330e;
 }
+
+.zoom-origem-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Alterar passcode no popup de zoom */
+.card-zoom-passcode {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #b98a59;
+    color: #4a2a12;
+}
+
+.card-zoom-passcode label {
+    display: block;
+    font-weight: bold;
+    font-size: 0.9em;
+    margin-bottom: 6px;
+}
+
+.card-zoom-passcode label span {
+    font-weight: normal;
+    opacity: 0.8;
+}
+
+.card-zoom-passcode-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.card-zoom-passcode-row input {
+    flex: 1 1 140px;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 2px solid #b98a59;
+    border-radius: 8px;
+    background: #fffdf3;
+    color: #4a2a12;
+    font-size: 0.95em;
+}
+
+.card-zoom-passcode-row input:focus {
+    outline: none;
+    border-color: #8B4513;
+}
+
+.card-zoom-passcode-msg {
+    margin-top: 6px;
+    font-size: 0.85em;
+    min-height: 1.1em;
+}
+
+.card-zoom-passcode-msg.is-error { color: #b3261e; font-weight: 600; }
+.card-zoom-passcode-msg.is-success { color: #2e7d32; font-weight: 600; }
+.card-zoom-passcode-msg.is-info { color: #6f330e; }
 
 /* Responsividade */
 @media (max-width: 1400px) {

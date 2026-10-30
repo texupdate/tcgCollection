@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Exporta dados do banco Flask para seed offline do app Android.
+Exporta dados do banco Flask para a seed local do app Android.
 
 Uso:
     python outros/export_offline_seed.py
@@ -22,7 +22,7 @@ from models import Card, Collection
 
 
 def infer_image_path(card):
-    """Converte image_url atual para caminho relativo offline quando possivel."""
+    """Preserva URLs remotas e normaliza caminhos locais da seed."""
     image_url = (card.image_url or "").strip()
     if not image_url:
         if card.card_number:
@@ -38,15 +38,14 @@ def infer_image_path(card):
     if image_url.startswith("static/cards/"):
         return image_url.replace("static/", "", 1)
 
-    # URL do YGOPRODeck: tenta apontar para arquivo local por pass code.
+    if image_url.startswith("http://") or image_url.startswith("https://"):
+        return image_url
+
     match = re.search(r"/cards/(\d+)\.(jpg|jpeg|png|webp)$", image_url, flags=re.IGNORECASE)
     if match:
-        return f"cards/{match.group(1)}.png"
+        return image_url
 
-    # URLs remotas nao sao copiadas automaticamente.
-    if card.card_number:
-        return f"cards/{card.card_number}.png"
-    return None
+    return image_url or None
 
 
 def export_seed():
@@ -94,7 +93,7 @@ def export_seed():
     OUTPUT_JSON.write_text(json.dumps(payload, ensure_ascii=True, indent=2), encoding="utf-8")
 
     print("=" * 60)
-    print("Seed offline exportada com sucesso")
+    print("Seed local exportada com sucesso")
     print(f"Arquivo: {OUTPUT_JSON}")
     print(f"Colecoes: {len(payload['collections'])}")
     print(f"Cartas: {len(payload['cards'])}")

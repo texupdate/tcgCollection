@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "tcg-collection-offline"
+rootProject.name = "tcg-collection-android"
 include(":app")

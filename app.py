@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, jsonify
 from models import db, Card, Collection
 import os
 import re
+from datetime import datetime
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
@@ -9,7 +10,10 @@ app = Flask(__name__)
 
 # Configuração do banco de dados
 basedir = os.path.abspath(os.path.dirname(__file__))
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'instance', 'tcg_collection.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv(
+    'TCG_DATABASE_URI',
+    'sqlite:///' + os.path.join(basedir, 'instance', 'tcg_collection.db')
+)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SECRET_KEY'] = 'dev-secret-key-change-in-production'
 
@@ -426,6 +430,153 @@ def delete_card(card_id):
     db.session.commit()
     
     return jsonify({'message': 'Card deleted successfully'}), 200
+
+PASSCODE_MAX_DIGITS = 10
+
+
+def parse_passcode_strict(value):
+    """Valida e normaliza um passcode vindo do endpoint dedicado.
+
+    Aceita inteiro positivo ou string composta apenas por digitos (ate 10 digitos).
+    Zeros a esquerda sao removidos (a API YGOPRODeck usa o id inteiro).
+    Retorna (passcode_str, erro).
+    """
+    if value is None or isinstance(value, bool):
+        return None, 'passcode e obrigatorio e deve ser um numero inteiro'
+
+    if isinstance(value, int):
+        raw = str(value)
+    elif isinstance(value, str):
+        raw = value.strip()
+    else:
+        return None, 'passcode deve ser um numero inteiro'
+
+    if not raw.isascii() or not raw.isdigit():
+        return None, 'passcode deve conter apenas digitos'
+
+    normalized = str(int(raw))
+    if int(normalized) <= 0:
+        return None, 'passcode deve ser maior que 0'
+
+    if len(normalized) > PASSCODE_MAX_DIGITS:
+        return None, f'passcode deve ter no maximo {PASSCODE_MAX_DIGITS} digitos'
+
+    return normalized, None
+
+
+@app.route('/api/cards/<int:card_id>/passcode', methods=['PATCH'])
+def update_card_passcode(card_id):
+    """Atualiza o passcode (card_number) e a URL de imagem derivada.
+
+    Nao ha cache de imagem no servidor; a URL nova (por passcode) invalida
+    naturalmente caches de navegador/Android, que sao indexados pela URL.
+    """
+    card = db.session.get(Card, card_id)
+    if card is None:
+        return jsonify({'message': 'Carta nao encontrada'}), 404
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'message': 'Payload invalido: envie um JSON objeto com o campo passcode'}), 400
+
+    new_passcode, error = parse_passcode_strict(data.get('passcode'))
+    if error:
+        return jsonify({'message': error}), 400
+
+    # Duplicata: outra carta da mesma colecao ja usa esse passcode.
+    conflict = Card.query.filter(
+        Card.collection_id == card.collection_id,
+        Card.card_number == new_passcode,
+        Card.id != card.id
+    ).first()
+    if conflict:
+        return jsonify({
+            'message': 'Ja existe outra carta com esse passcode nessa colecao',
+            'conflict': {
+                'id': conflict.id,
+                'collection_number': conflict.collection_number,
+                'name': conflict.name
+            }
+        }), 409
+
+    previous_passcode = card.card_number
+    previous_image_url = card.image_url
+    new_image_url = build_ygoprodeck_image_url(new_passcode)
+
+    card.card_number = new_passcode
+    card.image_url = new_image_url
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({'message': 'Falha de integridade ao atualizar passcode'}), 409
+
+    response = jsonify({
+        **card.to_dict(),
+        'previous_passcode': previous_passcode,
+        'previous_image_url': previous_image_url,
+        'image_url_changed': previous_image_url != new_image_url
+    })
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+CARD_NAME_MAX_LENGTH = 200  # Card.name = String(200)
+
+
+def parse_card_name_strict(value):
+    """Valida e normaliza o nome de uma carta (trim, nao vazio, ate 200 chars).
+
+    Retorna (name, erro).
+    """
+    if not isinstance(value, str):
+        return None, 'name e obrigatorio e deve ser um texto'
+
+    normalized = value.strip()
+    if not normalized:
+        return None, 'name nao pode ser vazio'
+
+    if len(normalized) > CARD_NAME_MAX_LENGTH:
+        return None, f'name deve ter no maximo {CARD_NAME_MAX_LENGTH} caracteres'
+
+    return normalized, None
+
+
+@app.route('/api/cards/<int:card_id>/name', methods=['PATCH'])
+def update_card_name(card_id):
+    """Atualiza apenas o nome da carta (trim, nao vazio) e o updated_at."""
+    card = db.session.get(Card, card_id)
+    if card is None:
+        return jsonify({'message': 'Carta nao encontrada'}), 404
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'message': 'Payload invalido: envie um JSON objeto com o campo name'}), 400
+
+    new_name, error = parse_card_name_strict(data.get('name'))
+    if error:
+        return jsonify({'message': error}), 400
+
+    previous_name = card.name
+    card.name = new_name
+    # Explicito para garantir a atualizacao mesmo quando o nome nao muda.
+    card.updated_at = datetime.utcnow()
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({'message': 'Falha de integridade ao atualizar nome'}), 409
+
+    response = jsonify({
+        **card.to_dict(),
+        'previous_name': previous_name,
+        'name_changed': previous_name != new_name
+    })
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
 
 @app.route('/api/cards/<int:card_id>/increment', methods=['POST'])
 def increment_card_quantity(card_id):
