@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCG Collection Manager - Início</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='game-home.css') }}">
+    <script defer src="{{ url_for('static', filename='manual-values.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='home-totals.js') }}"></script>
+</head>
+<body>
+    <main class="game-container game-home">
+        <header class="game-header">
+            <h1>🎴 TCG Collection Manager</h1>
+            <p>Escolha seu jogo para acessar suas coleções</p>
+        </header>
+        <nav class="game-menu" aria-label="Escolha um jogo">
+            <a class="game-button" href="{{ yugioh_url }}">Yu-Gi-Oh!</a>
+            <p>Total conhecido Yu-Gi-Oh!: <span id="total-yugioh" role="status">Carregando…</span></p>
+            <a class="game-button" href="{{ pokemon_url }}">Pokémon</a>
+            <p>Total conhecido Pokémon: <span id="total-pokemon" role="status">Carregando…</span></p>
+        </nav>
+    </main>
+</body>
+</html>

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,14 +31,15 @@ import com.texupdate.tcgcollection.R
 fun LauncherScreen(
     onOpenCollections: () -> Unit,
     onOpenCollectionCards: () -> Unit,
-    onOpenManageCards: () -> Unit
+    onOpenManageCards: () -> Unit,
+    onBackToGames: () -> Unit = {}
 ) {
     Scaffold(containerColor = Color.Transparent) { innerPadding ->
         Box(Modifier.fillMaxSize()) {
             Image(painterResource(R.drawable.yugioh_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.65f)))
             Column(
-                Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+                Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -50,6 +53,7 @@ fun LauncherScreen(
                 LauncherButton(stringResource(R.string.launcher_collections), onOpenCollections)
                 LauncherButton(stringResource(R.string.launcher_collection_cards), onOpenCollectionCards)
                 LauncherButton(stringResource(R.string.launcher_manage_cards), onOpenManageCards)
+                LauncherButton(stringResource(R.string.pokemon_collections_home), onBackToGames)
             }
         }
     }

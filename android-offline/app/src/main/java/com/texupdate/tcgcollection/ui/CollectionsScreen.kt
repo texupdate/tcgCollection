@@ -274,6 +274,7 @@ private fun CollectionSummaryRow(
             }
             Spacer(modifier = Modifier.height(4.dp))
 
+            ManualTotalText("yugioh", summary.id.toString())
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween

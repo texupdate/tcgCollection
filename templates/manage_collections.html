@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gerenciar Pastas - TCG Collection</title>
     <link rel="stylesheet" href="/static/manage.css">
+    <script defer src="/static/manual-values.js"></script>
 </head>
 <body>
     <div class="container">
@@ -27,7 +28,7 @@
                         </select>
                     </div>
                     <div class="nav-buttons">
-                        <a href="/" class="btn btn-secondary">← Voltar ao Início</a>
+                        <a href="/?game=yugioh" class="btn btn-secondary">← Voltar ao Início</a>
                         <a href="/viewer" class="btn btn-secondary">📖 Visualizar Álbum</a>
                         <a href="/manage_cards" class="btn btn-secondary">🃏 Gerenciar Cartas</a>
                     </div>
@@ -87,9 +88,6 @@
             }
         }
 
-        // Carregar coleções ao iniciar
-        loadCollections();
-
         // Criar nova coleção
         document.getElementById('collection-form').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -126,6 +124,9 @@
         let allCollections = [];
         let expandedSeries = new Set();
         let expandedFolders = new Set();
+        let collectionsLoadId = 0;
+        // As variáveis usadas pelo carregamento já foram inicializadas.
+        document.addEventListener('DOMContentLoaded', loadCollections);
 
         function escapeHtml(text) {
             const div = document.createElement('div');
@@ -135,35 +136,65 @@
 
         // Carregar lista de coleções
         async function loadCollections() {
+            const loadId = ++collectionsLoadId;
+            const container = document.getElementById('collections-list');
+            container.textContent = 'Carregando coleções…';
             try {
                 const response = await fetch('/api/collections');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const collections = await response.json();
-                
-                const container = document.getElementById('collections-list');
+                if (!Array.isArray(collections)) throw new Error('Resposta inválida');
+                if (loadId !== collectionsLoadId) return;
                 
                 if (collections.length === 0) {
+                    allCollections = [];
                     container.innerHTML = '<p class="empty-message">Nenhuma coleção cadastrada. Crie uma nova acima!</p>';
                     return;
                 }
 
-                // Carregar estatísticas de cada coleção
-                for (const col of collections) {
-                    try {
-                        const cardsResponse = await fetch(`/api/collections/${col.id}/cards`);
-                        const cards = await cardsResponse.json();
-                        col.ownedCards = cards.filter(c => c.quantity > 0).length;
-                        col.completionRate = col.total_cards > 0 ? ((col.ownedCards / col.total_cards) * 100).toFixed(1) : 0;
-                    } catch (error) {
-                        col.ownedCards = 0;
-                        col.completionRate = 0;
-                    }
-                }
-
-                // Armazenar e renderizar
+                // Exibir as coleções imediatamente, sem esperar por todas as estatísticas.
                 allCollections = collections;
                 renderCollections();
+                let nextIndex = 0;
+                async function loadStats() {
+                    while (nextIndex < collections.length && loadId === collectionsLoadId) {
+                        const col = collections[nextIndex++];
+                        try {
+                            const cardsResponse = await fetch(`/api/collections/${col.id}/cards`);
+                            if (!cardsResponse.ok) throw new Error(`HTTP ${cardsResponse.status}`);
+                            const cards = await cardsResponse.json();
+                            if (!Array.isArray(cards)) throw new Error('Resposta inválida');
+                            col.ownedCards = cards.filter(c => c.quantity > 0).length;
+                            col.completionRate = col.total_cards > 0 ? ((col.ownedCards / col.total_cards) * 100).toFixed(1) : 0;
+                        } catch (error) {
+                            col.statsFailed = true;
+                        }
+                        if (loadId === collectionsLoadId) {
+                            if (document.getElementById('sortSelect').value.startsWith('completion-')) {
+                                sortCollections();
+                            } else {
+                                const card = container.querySelector(`[data-collection-id="${col.id}"]`);
+                                if (card) {
+                                    card.querySelector('.stat-owned').textContent = col.statsFailed ? 'Indisponível' : col.ownedCards;
+                                    card.querySelector('.stat-completion').textContent = col.statsFailed ? 'Indisponível' : `${col.completionRate}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+                await Promise.all(Array.from({ length: Math.min(6, collections.length) }, loadStats));
             } catch (error) {
                 console.error('Erro ao carregar coleções:', error);
+                if (loadId === collectionsLoadId) {
+                    allCollections = [];
+                    container.textContent = 'Não foi possível carregar as coleções. Tente novamente.';
+                    const retry = document.createElement('button');
+                    retry.type = 'button';
+                    retry.className = 'btn btn-secondary';
+                    retry.textContent = 'Tentar novamente';
+                    retry.addEventListener('click', loadCollections);
+                    container.append(' ', retry);
+                }
             }
         }
 
@@ -171,6 +202,10 @@
         function renderCollections() {
             const container = document.getElementById('collections-list');
             const collections = allCollections;
+            if (collections.length === 0) {
+                container.innerHTML = '<p class="empty-message">Nenhuma coleção cadastrada. Crie uma nova acima!</p>';
+                return;
+            }
 
             // Agrupar por série
             const groupedBySerie = {};
@@ -233,7 +268,7 @@
                         const collectionImagePath = `/static/collection_bkg/${col.name}.jpg`;
 
                         html += `
-                            <div class="collection-card" onclick="viewCollection('${encodeURIComponent(col.name)}')">
+                            <div class="collection-card" data-collection-id="${col.id}" onclick="viewCollection('${encodeURIComponent(col.name)}')">
                                 <div class="collection-icon-img">
                                     <img src="${collectionImagePath}" 
                                          alt="${escapeHtml(col.name)}" 
@@ -251,11 +286,15 @@
                                     </div>
                                     <div class="stat-row">
                                         <span>✅ Cartas que Possuo:</span>
-                                        <span class="stat-value">${col.ownedCards}</span>
+                                        <span class="stat-value stat-owned">${col.statsFailed ? 'Indisponível' : (col.ownedCards ?? 'Carregando…')}</span>
                                     </div>
                                     <div class="stat-row">
                                         <span>📈 Completude:</span>
-                                        <span class="stat-value stat-highlight">${col.completionRate}%</span>
+                                        <span class="stat-value stat-highlight stat-completion">${col.statsFailed ? 'Indisponível' : (col.completionRate == null ? 'Carregando…' : `${col.completionRate}%`)}</span>
+                                    </div>
+                                    <div class="stat-row">
+                                        <span>💰 Total conhecido:</span>
+                                        <span class="stat-value">${escapeHtml(ManualValues.formatTotal(col))}</span>
                                     </div>
                                 </div>
                                 

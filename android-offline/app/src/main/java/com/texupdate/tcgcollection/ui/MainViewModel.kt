@@ -25,6 +25,8 @@ import kotlinx.coroutines.withTimeout
 
 internal const val MANAGED_CARDS_PAGE_SIZE = 50
 
+enum class SeedLoadStatus { LOADING, READY, ERROR }
+
 data class MainUiState(
     val collections: List<CollectionEntity> = emptyList(),
     val selectedCollectionId: Int? = null,
@@ -62,6 +64,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val ready = MutableStateFlow(false)
     private val loading = MutableStateFlow(false)
     private val errorMessage = MutableStateFlow<String?>(null)
+    private val mutableSeedStatus = MutableStateFlow(SeedLoadStatus.LOADING)
+    val seedStatus: StateFlow<SeedLoadStatus> = mutableSeedStatus
 
     private val collections = repository.observeCollections()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -189,14 +193,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun bootstrapSeed() {
         viewModelScope.launch(exceptionHandler) {
             loading.value = true
+            mutableSeedStatus.value = SeedLoadStatus.LOADING
             errorMessage.value = null
             try {
                 withTimeout(45000L) {
                     repository.ensureSeedLoaded(getApplication())
                 }
+                mutableSeedStatus.value = SeedLoadStatus.READY
             } catch (_: TimeoutCancellationException) {
+                mutableSeedStatus.value = SeedLoadStatus.ERROR
                 errorMessage.value = "Tempo limite ao carregar a base local. Toque em Recarregar Base."
             } catch (exception: Exception) {
+                mutableSeedStatus.value = SeedLoadStatus.ERROR
                 errorMessage.value = "Falha ao carregar a base inicial: ${exception.message}"
             } finally {
                 // Evita tela travada em loading infinito.

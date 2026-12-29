@@ -47,3 +47,32 @@ data class CardEntity(
     @ColumnInfo(name = "purchase_price") val purchasePrice: Double?,
     @ColumnInfo(name = "current_value") val currentValue: Double?
 )
+
+@Entity(tableName = "pokemon_sets")
+data class PokemonSetEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    @ColumnInfo(name = "release_date") val releaseDate: String,
+    val series: String?,
+    @ColumnInfo(name = "total_cards") val totalCards: Int,
+    @ColumnInfo(name = "logo_url") val logoUrl: String?
+)
+
+@Entity(
+    tableName = "pokemon_cards",
+    foreignKeys = [ForeignKey(entity = PokemonSetEntity::class, parentColumns = ["id"],
+        childColumns = ["set_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("set_id")]
+)
+data class PokemonCardEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "set_id") val setId: String,
+    @ColumnInfo(name = "local_id") val localId: String,
+    val name: String,
+    @ColumnInfo(name = "image_url") val imageUrl: String?,
+    val position: Int,
+    val quantity: Int,
+    val notes: String,
+    @ColumnInfo(name = "purchase_price") val purchasePrice: Double? = null,
+    @ColumnInfo(name = "current_value") val currentValue: Double? = null
+)

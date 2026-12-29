@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_choice_title">TCG Collection</string>
+    <string name="game_choice_prompt">Escolha seu jogo para acessar suas coleções</string>
+    <string name="game_choice_yugioh">Yu-Gi-Oh!</string>
+    <string name="game_choice_pokemon">Pokémon</string>
+    <string name="pokemon_collections_title">Coleções Pokémon</string>
+    <string name="pokemon_collections_years">Coleções de 2014 a 2026</string>
+    <string name="pokemon_collections_year">Coleções de %1$d</string>
+    <string name="pokemon_collections_home">Escolher jogo</string>
+    <string name="pokemon_collections_loading">Carregando coleções…</string>
+    <string name="pokemon_collections_error">Não foi possível carregar as coleções.</string>
+    <string name="pokemon_collections_retry">Tentar novamente</string>
+    <string name="pokemon_collections_empty">Nenhuma coleção encontrada neste ano.</string>
+    <string name="pokemon_collections_card_count">Cartas: %1$d</string>
+    <string name="pokemon_collections_owned_count">Possuídas: %1$d</string>
+    <string name="pokemon_cards_back">Voltar às coleções</string>
+    <string name="pokemon_cards_loading">Carregando cartas…</string>
+    <string name="pokemon_cards_error">Não foi possível carregar as cartas.</string>
+    <string name="pokemon_cards_empty">Nenhuma carta encontrada nesta coleção.</string>
+    <string name="pokemon_cards_number">Número: %1$s</string>
+    <string name="pokemon_cards_quantity">Quantidade: %1$d</string>
+    <string name="pokemon_cards_search">Buscar por nome ou número</string>
+    <string name="pokemon_cards_empty_search">Nenhuma carta encontrada para a busca.</string>
+    <string name="pokemon_cards_add">Adicionar à coleção</string>
+    <string name="pokemon_cards_close">Fechar</string>
+</resources>

@@ -79,11 +79,8 @@ interface TcgDao {
     @Query("SELECT COUNT(*) FROM collections")
     suspend fun countCollections(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertCollections(items: List<CollectionEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertCards(items: List<CardEntity>)
+    @Query("SELECT * FROM collections")
+    suspend fun getAllCollections(): List<CollectionEntity>
 
     @Query("SELECT * FROM cards")
     suspend fun getAllCards(): List<CardEntity>
@@ -98,15 +95,55 @@ interface TcgDao {
     @Upsert
     suspend fun upsertCards(items: List<CardEntity>)
 
-    /** Aplica a seed em uma base existente sem apagar nenhuma linha (atomico). */
+    /** Le e mescla ambos os jogos na mesma transacao, sem sobrescrever dados pessoais. */
     @Transaction
-    suspend fun applySeedMerge(collections: List<CollectionEntity>, cards: List<CardEntity>) {
-        insertCollectionsIfMissing(collections)
-        updateCollections(collections)
-        upsertCards(cards)
+    suspend fun applySeedMerge(
+        collections: List<CollectionEntity>,
+        cards: List<CardEntity>,
+        pokemonSets: List<PokemonSetEntity>,
+        pokemonCards: List<PokemonCardEntity>
+    ) {
+        val existingCollections = getAllCollections().associateBy { it.id }
+        val existingCards = getAllCards().associateBy { it.id }
+        val existingPokemon = getPokemonCards().associateBy { it.id }
+
+        val mergedCollections = collections.map { incoming ->
+            existingCollections[incoming.id]?.let { current ->
+                incoming.copy(description = current.description, folderName = current.folderName, notes = current.notes)
+            } ?: incoming
+        }
+        val mergedCards = cards.map { incoming ->
+            existingCards[incoming.id]?.let { current ->
+                require(current.collectionId == incoming.collectionId) {
+                    "ID de carta existente pertence a outra colecao"
+                }
+                incoming.copy(
+                    quantity = current.quantity,
+                    tipoOrigem = current.tipoOrigem,
+                    language = current.language,
+                    condition = current.condition,
+                    notes = current.notes,
+                    purchasePrice = current.purchasePrice,
+                    currentValue = current.currentValue
+                )
+            } ?: incoming
+        }
+        insertCollectionsIfMissing(mergedCollections)
+        updateCollections(mergedCollections)
+        upsertCards(mergedCards)
+        upsertPokemonSets(pokemonSets)
+        upsertPokemonCards(pokemonCards.map { incoming ->
+            existingPokemon[incoming.id]?.let { current ->
+                require(current.setId == incoming.setId) {
+                    "ID de carta Pokemon existente pertence a outro set"
+                }
+                incoming.copy(quantity = current.quantity, notes = current.notes,
+                    purchasePrice = current.purchasePrice, currentValue = current.currentValue)
+            } ?: incoming
+        })
     }
 
-    @Query("UPDATE cards SET quantity = quantity + 1 WHERE id = :cardId")
+    @Query("UPDATE cards SET quantity = CASE WHEN quantity < 2147483647 THEN quantity + 1 ELSE quantity END WHERE id = :cardId")
     suspend fun incrementCard(cardId: Int)
 
     @Query("UPDATE cards SET quantity = CASE WHEN quantity > 0 THEN quantity - 1 ELSE 0 END WHERE id = :cardId")
@@ -114,4 +151,81 @@ interface TcgDao {
 
     @Query("UPDATE cards SET tipo_origem = :tipoOrigem WHERE id = :cardId")
     suspend fun updateCardOrigem(cardId: Int, tipoOrigem: String)
+
+    @Query("UPDATE cards SET quantity = :quantity WHERE id = :id")
+    suspend fun setCardQuantity(id: Int, quantity: Int): Int
+
+    @Query("UPDATE cards SET purchase_price = CASE WHEN :setPurchase THEN :purchase ELSE purchase_price END, " +
+        "current_value = CASE WHEN :setCurrent THEN :current ELSE current_value END WHERE id = :id")
+    suspend fun setCardPrices(id: Int, setPurchase: Boolean, purchase: Double?,
+                              setCurrent: Boolean, current: Double?): Int
+
+    @Query("UPDATE cards SET quantity = CASE WHEN :quantity IS NULL THEN quantity ELSE :quantity END, " +
+        "purchase_price = CASE WHEN :setPurchase THEN :purchase ELSE purchase_price END, " +
+        "current_value = CASE WHEN :setCurrent THEN :current ELSE current_value END WHERE id = :id")
+    suspend fun updateCardInventory(id: Int, quantity: Int?, setPurchase: Boolean, purchase: Double?,
+                                    setCurrent: Boolean, current: Double?): Int
+
+    @Query("SELECT * FROM cards")
+    fun observeAllCards(): Flow<List<CardEntity>>
+
+    @Query("SELECT * FROM pokemon_sets ORDER BY release_date, id")
+    fun observePokemonSets(): Flow<List<PokemonSetEntity>>
+
+    @Query("SELECT * FROM pokemon_sets WHERE release_date LIKE :year || '-%' ORDER BY release_date, id")
+    fun observePokemonSetsByYear(year: Int): Flow<List<PokemonSetEntity>>
+
+    @Query(
+        "SELECT s.id, s.name, s.release_date AS releaseDate, s.total_cards AS totalCards, " +
+            "COUNT(c.id) AS cardsCount, " +
+            "COALESCE(SUM(CASE WHEN c.quantity > 0 THEN 1 ELSE 0 END), 0) AS ownedCards " +
+            "FROM pokemon_sets s LEFT JOIN pokemon_cards c ON c.set_id = s.id " +
+            "WHERE (:year IS NULL OR s.release_date LIKE :year || '-%') " +
+            "GROUP BY s.id ORDER BY s.release_date, s.id"
+    )
+    fun observePokemonSummaries(year: Int?): Flow<List<PokemonSetSummary>>
+
+    @Query("SELECT * FROM pokemon_cards WHERE set_id = :setId ORDER BY position, id")
+    fun observePokemonCards(setId: String): Flow<List<PokemonCardEntity>>
+
+    @Query("SELECT * FROM pokemon_cards WHERE id = :id")
+    fun observePokemonCard(id: String): Flow<PokemonCardEntity?>
+
+    @Query("SELECT * FROM pokemon_cards")
+    suspend fun getPokemonCards(): List<PokemonCardEntity>
+
+    @Upsert
+    suspend fun upsertPokemonSets(items: List<PokemonSetEntity>)
+
+    @Upsert
+    suspend fun upsertPokemonCards(items: List<PokemonCardEntity>)
+
+    @Query("UPDATE pokemon_cards SET quantity = :quantity, notes = :notes WHERE id = :id")
+    suspend fun updatePokemonInventory(id: String, quantity: Int, notes: String)
+
+    @Query("UPDATE pokemon_cards SET quantity = :quantity WHERE id = :id")
+    suspend fun setPokemonQuantity(id: String, quantity: Int): Int
+
+    @Query("UPDATE pokemon_cards SET quantity = CASE WHEN quantity < 2147483647 THEN quantity + 1 ELSE quantity END WHERE id = :id")
+    suspend fun incrementPokemon(id: String): Int
+
+    @Query("UPDATE pokemon_cards SET quantity = CASE WHEN quantity > 0 THEN quantity - 1 ELSE 0 END WHERE id = :id")
+    suspend fun decrementPokemon(id: String): Int
+
+    @Query("UPDATE pokemon_cards SET notes = :notes WHERE id = :id")
+    suspend fun setPokemonNotes(id: String, notes: String): Int
+
+    @Query("UPDATE pokemon_cards SET purchase_price = CASE WHEN :setPurchase THEN :purchase ELSE purchase_price END, " +
+        "current_value = CASE WHEN :setCurrent THEN :current ELSE current_value END WHERE id = :id")
+    suspend fun setPokemonPrices(id: String, setPurchase: Boolean, purchase: Double?,
+                                 setCurrent: Boolean, current: Double?): Int
+
+    @Query("UPDATE pokemon_cards SET quantity = CASE WHEN :quantity IS NULL THEN quantity ELSE :quantity END, " +
+        "purchase_price = CASE WHEN :setPurchase THEN :purchase ELSE purchase_price END, " +
+        "current_value = CASE WHEN :setCurrent THEN :current ELSE current_value END WHERE id = :id")
+    suspend fun updatePokemonValues(id: String, quantity: Int?, setPurchase: Boolean, purchase: Double?,
+                                    setCurrent: Boolean, current: Double?): Int
+
+    @Query("SELECT * FROM pokemon_cards")
+    fun observeAllPokemonCards(): Flow<List<PokemonCardEntity>>
 }

@@ -1,0 +1,44 @@
+{% set selected_year = request.args.get('year', '2026') | int %}
+{% if selected_year < 2014 or selected_year > 2026 %}{% set selected_year = 2026 %}{% endif %}
+{% set selected_set = request.args.get('set', '') %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coleções Pokémon - TCG Collection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='game-home.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='manual-values.css') }}">
+    <script defer src="{{ url_for('static', filename='manual-values.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='pokemon.js') }}"></script>
+</head>
+<body>
+    <main class="game-container" id="pokemon-app" data-year="{{ selected_year }}" data-set="{{ selected_set }}">
+        <header class="game-header">
+            <h1>Pokémon</h1>
+            <p>Coleções de 2014 a 2026</p>
+        </header>
+        {% if selected_set %}
+            {% include 'pokemon_cards.html' %}
+        {% else %}
+            <a class="game-button" href="{{ url_for('index') }}">← Escolher jogo</a>
+            <nav class="pokemon-nav" aria-label="Filtrar coleções Pokémon por ano">
+                {% for year in range(2014, 2027) %}
+                <a class="game-button" href="{{ url_for('index', game='pokemon', year=year) }}"{% if year == selected_year %} aria-current="page"{% endif %}>{{ year }}</a>
+                {% endfor %}
+            </nav>
+            <h2>Coleções de {{ selected_year }}</h2>
+        {% endif %}
+        <p class="pokemon-message" id="pokemon-status" role="status" aria-live="polite">Carregando…</p>
+        <ul class="pokemon-list{% if selected_set %} pokemon-management-list{% endif %}" id="pokemon-list"></ul>
+        {% if selected_set %}
+        <nav class="pokemon-pagination" aria-label="Páginas de cartas">
+            <button type="button" id="pokemon-page-previous" hidden>← Anterior</button>
+            <span id="pokemon-page-info"></span>
+            <button type="button" id="pokemon-page-next" hidden>Próxima →</button>
+        </nav>
+        {% endif %}
+        <noscript><p class="pokemon-message">Ative o JavaScript para consultar as coleções Pokémon.</p></noscript>
+    </main>
+</body>
+</html>

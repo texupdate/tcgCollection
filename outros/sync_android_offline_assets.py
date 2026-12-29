@@ -35,11 +35,21 @@ def validate(path: Path) -> dict:
         raise ValueError("Seed invalida: colecoes/cartas vazias")
 
     collection_ids = {c["id"] for c in payload["collections"]}
+    if len(collection_ids) != len(payload["collections"]):
+        raise ValueError("Seed invalida: ids de colecoes duplicados")
     orphans = [c["id"] for c in payload["cards"] if c["collection_id"] not in collection_ids]
     if orphans:
         raise ValueError(f"Seed invalida: {len(orphans)} cartas com collection_id inexistente")
     if len({c["id"] for c in payload["cards"]}) != len(payload["cards"]):
         raise ValueError("Seed invalida: ids de cartas duplicados")
+    sets = payload.get("pokemon_sets", [])
+    cards = payload.get("pokemon_cards", [])
+    if not isinstance(sets, list) or not isinstance(cards, list):
+        raise ValueError("Seed Pokemon invalida: esperado listas")
+    ids = {item["id"] for item in sets}
+    if (len(ids) != len(sets) or len({item["id"] for item in cards}) != len(cards)
+            or any(item["set_id"] not in ids for item in cards)):
+        raise ValueError("Seed Pokemon invalida: IDs duplicados ou carta orfa")
     return payload
 
 

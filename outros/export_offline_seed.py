@@ -6,9 +6,12 @@ Uso:
     python outros/export_offline_seed.py
 """
 
+import argparse
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -18,7 +21,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from app import app
-from models import Card, Collection
+from models import Card, Collection, PokemonCard, PokemonSet
 
 
 def infer_image_path(card):
@@ -48,10 +51,12 @@ def infer_image_path(card):
     return image_url or None
 
 
-def export_seed():
+def export_seed(pokemon_only=False, allow_personal_overwrite=False):
     with app.app_context():
         collections = Collection.query.order_by(Collection.id).all()
         cards = Card.query.order_by(Card.collection_id, Card.collection_number).all()
+        pokemon_sets = PokemonSet.query.order_by(PokemonSet.id).all()
+        pokemon_cards = PokemonCard.query.order_by(PokemonCard.set_id, PokemonCard.position, PokemonCard.id).all()
 
         payload = {
             "collections": [
@@ -87,10 +92,53 @@ def export_seed():
                 }
                 for card in cards
             ],
+            "pokemon_sets": [item.to_dict() for item in pokemon_sets],
+            "pokemon_cards": [item.to_dict() for item in pokemon_cards],
         }
 
+    original = json.loads(OUTPUT_JSON.read_text(encoding="utf-8")) if OUTPUT_JSON.exists() else None
+    if pokemon_only:
+        # Nao substitui dados Yu-Gi-Oh quando o banco de origem e apenas Pokemon.
+        if original is None:
+            raise ValueError("Seed existente necessaria para --pokemon-only")
+        if not isinstance(original.get("collections"), list) or not isinstance(original.get("cards"), list):
+            raise ValueError("Seed existente invalida")
+        payload = dict(original, pokemon_sets=payload["pokemon_sets"], pokemon_cards=payload["pokemon_cards"])
+
+    if original is not None and not allow_personal_overwrite:
+        # Sem metadados de versao nao se sabe se diferencas pessoais sao intencionais.
+        for section, fields in (
+            ("collections", ("description", "folder_name", "notes")),
+            ("cards", ("quantity", "tipoOrigem", "language", "condition", "notes", "purchase_price", "current_value")),
+            ("pokemon_cards", ("quantity", "notes", "purchase_price", "current_value")),
+        ):
+            incoming = {item["id"]: item for item in payload.get(section, [])}
+            for old in original.get(section, []):
+                new = incoming.get(old["id"])
+                if new is None or any(key in old and old[key] != new.get(key) for key in fields):
+                    raise ValueError(f"Exportacao recusada: {section} perderia dados locais; "
+                                     "revise e use --allow-personal-overwrite explicitamente")
+        for section in ("pokemon_sets",):
+            if {x["id"] for x in original.get(section, [])} - {x["id"] for x in payload.get(section, [])}:
+                raise ValueError(f"Exportacao recusada: {section} perderia registros")
+
     OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_JSON.write_text(json.dumps(payload, ensure_ascii=True, indent=2), encoding="utf-8")
+    contents = json.dumps(payload, ensure_ascii=True, indent=2)
+    if original is not None and original != payload:
+        backup_dir = OUTPUT_JSON.parent / "backup"
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        fd, backup = tempfile.mkstemp(prefix="seed_pre_export_", suffix=".json", dir=backup_dir)
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            file.write(OUTPUT_JSON.read_text(encoding="utf-8"))
+        print(f"Backup da seed: {backup}")
+    fd, temporary = tempfile.mkstemp(prefix=".seed_", suffix=".tmp", dir=OUTPUT_JSON.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            file.write(contents)
+        os.replace(temporary, OUTPUT_JSON)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
     print("=" * 60)
     print("Seed local exportada com sucesso")
@@ -101,4 +149,10 @@ def export_seed():
 
 
 if __name__ == "__main__":
-    export_seed()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pokemon-only", action="store_true",
+                        help="atualiza somente Pokemon na seed existente")
+    parser.add_argument("--allow-personal-overwrite", action="store_true",
+                        help="permite substituir dados pessoais da seed apos revisao")
+    args = parser.parse_args()
+    export_seed(pokemon_only=args.pokemon_only, allow_personal_overwrite=args.allow_personal_overwrite)

@@ -87,3 +87,37 @@ class Card(db.Model):
     
     def __repr__(self):
         return f'<Card #{self.collection_number} {self.name}>'
+
+
+class PokemonSet(db.Model):
+    """Expansao TCGdex, independente das colecoes Yu-Gi-Oh."""
+    __tablename__ = 'pokemon_sets'
+    id = db.Column(db.String(100), primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    release_date = db.Column(db.String(10), nullable=False)
+    series = db.Column(db.String(200))
+    total_cards = db.Column(db.Integer, nullable=False, default=0)
+    logo_url = db.Column(db.String(500))
+
+    def to_dict(self):
+        return {key: getattr(self, key) for key in
+                ('id', 'name', 'release_date', 'series', 'total_cards', 'logo_url')}
+
+
+class PokemonCard(db.Model):
+    __tablename__ = 'pokemon_cards'
+    id = db.Column(db.String(100), primary_key=True)
+    set_id = db.Column(db.String(100), db.ForeignKey('pokemon_sets.id'), nullable=False, index=True)
+    local_id = db.Column(db.String(50), nullable=False)
+    name = db.Column(db.String(200), nullable=False)
+    image_url = db.Column(db.String(500))
+    position = db.Column(db.Integer, nullable=False)
+    quantity = db.Column(db.Integer, nullable=False, default=0)
+    notes = db.Column(db.Text, nullable=False, default='')
+    purchase_price = db.Column(db.Float)
+    current_value = db.Column(db.Float)
+
+    def to_dict(self):
+        return {key: getattr(self, key) for key in
+                ('id', 'set_id', 'local_id', 'name', 'image_url', 'position', 'quantity', 'notes',
+                 'purchase_price', 'current_value')}

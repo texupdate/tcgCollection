@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -120,6 +122,7 @@ fun MainScreen(
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
             Column(Modifier.fillMaxSize().padding(innerPadding).padding(12.dp)) {
                 CollectionPicker(state.selectedCollectionId, state, vm::selectCollection)
+                state.selectedCollectionId?.let { ManualTotalText("yugioh", it.toString(), Color.White) }
                 Spacer(Modifier.height(8.dp))
                 if (state.loading) {
                     Text(stringResource(R.string.collections_loading))
@@ -258,11 +261,13 @@ internal fun CardZoomDialog(
     val card = cards.getOrNull(selectedIndex) ?: return
     val cardIds = remember(cards) { cards.map { it.id } }
     val selectCardState = rememberUpdatedState(onSelectCard)
+    val repository = uiRepository()
+    var editingValues by rememberSaveable(card.id) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(card.name, style = MaterialTheme.typography.titleMedium) },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 AsyncImage(
                     model = resolveCardImageModel(card),
                     contentDescription = card.name,
@@ -290,6 +295,9 @@ internal fun CardZoomDialog(
                 Text("Numero: #${card.collectionNumber}")
                 Text(stringResource(R.string.card_zoom_passcode, card.cardNumber ?: "-"))
                 Text("Origem: ${card.tipoOrigem}")
+                Text("Compra por unidade: ${formatUnit(card.purchasePrice)}")
+                Text("Atual por unidade: ${formatUnit(card.currentValue)}")
+                TextButton(onClick = { editingValues = true }) { Text("Editar valores") }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(
@@ -314,4 +322,14 @@ internal fun CardZoomDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } }
     )
+    if (editingValues) {
+        ManualValuesDialog(
+            id = card.id.toString(), name = card.name,
+            purchasePrice = card.purchasePrice, currentValue = card.currentValue,
+            onDismiss = { editingValues = false },
+            onSave = { purchase, current ->
+                check(repository.updateCardInventory(card.id, purchase = purchase, current = current) == 1) { "Carta não encontrada." }
+            }
+        )
+    }
 }

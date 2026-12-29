@@ -33,6 +33,8 @@ Aplicação web localhost para gerenciar sua coleção de cartas TCG com visuali
 - **🖼️ Busca automática de imagens Yu-Gi-Oh** (veja [README_IMAGES.md](README_IMAGES.md))
 - **🔐 Alterar passcode** (carta ampliada no álbum e botão "Pass" em Gerenciar Cartas): usa `PATCH /api/cards/<id>/passcode`, valida o valor, mostra conflitos (409) e recarrega a imagem com cache-busting (veja [API_DOCS.md](API_DOCS.md))
 - **📚 Android: tela "Coleções"** (lista plana com busca, progresso e contagens; veja [android-offline/README.md](android-offline/README.md))
+- **Pokémon**: seleção de jogo, expansões por ano e gerenciamento de cartas na web e no Android; veja [README_POKEMON.md](README_POKEMON.md).
+- **Valores manuais**: preço de compra e valor atual unitários em BRL, controles atômicos de quantidade e totais conhecidos com contagem de cópias sem valor; veja [API_DOCS.md](API_DOCS.md) e os READMEs de interface.
 
 ## 🛠️ Tecnologias
 
@@ -58,9 +60,15 @@ Este repositório mantém duas interfaces operacionais com backends distintos:
 python outros/export_offline_seed.py
 ```
 
-3. Atualize `android-offline/app/src/main/assets/offline_seed.json` e abra `android-offline/` no Android Studio para gerar o APK.
+Use esse comando somente se o banco Flask contiver os dados Yu-Gi-Oh corretos;
+para atualizar apenas Pokémon preservando os arrays antigos, acrescente
+`--pokemon-only`. Veja as precauções em [README_POKEMON.md](README_POKEMON.md).
+As seeds incluem quantidade de inventário e notas locais: revise privacidade e
+conteúdo antes de compartilhar ou enviar qualquer asset.
 
-Observacao: o funcionamento atual do Flask permanece inalterado. O Android usa Room local para a seed inicial e URLs remotas para imagens.
+3. Execute `python outros/sync_android_offline_assets.py` e abra `android-offline/` no Android Studio para gerar o APK.
+
+O Android usa Room local e URLs remotas para imagens; seu inventário não é sincronizado com o Flask.
 
 ## 🚀 Instalação
 

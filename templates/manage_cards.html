@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gerenciar Cartas - TCG Collection</title>
     <link rel="stylesheet" href="/static/manage.css">
+    <link rel="stylesheet" href="/static/manual-values.css">
+    <script defer src="/static/manual-values.js"></script>
 </head>
 <body>
     <div class="container">
         <div class="header">
             <h1>🃏 Gerenciar Cartas</h1>
             <div class="nav-buttons">
-                <a href="/" class="btn btn-secondary">← Voltar ao Início</a>
+                <a href="/?game=yugioh" class="btn btn-secondary">← Voltar ao Início</a>
                 <a href="/viewer" class="btn btn-secondary">📖 Visualizar Álbum</a>
                 <a href="/manage_collections" class="btn btn-secondary">📁 Gerenciar Pastas</a>
             </div>
@@ -23,7 +25,7 @@
             <div class="filters">
                 <div class="form-group">
                     <label for="filter-collection">Coleção:</label>
-                    <select id="filter-collection">
+                    <select id="filter-collection" onchange="refreshManagedTotal()">
                         <option value="">Todas as coleções</option>
                     </select>
                 </div>
@@ -52,6 +54,7 @@
                     <button onclick="showAddCardForm('bulk')" class="btn btn-secondary">📥 Adição Massiva</button>
                 </div>
             </div>
+            <p>Total conhecido da seleção: <span id="managed-total" role="status">Carregando…</span></p>
 
             <div id="add-card-panel" class="add-card-panel" style="display: none;">
                 <div class="panel-tabs">
@@ -133,6 +136,22 @@
         // Cache-busting de miniaturas apos alterar passcode (id da carta -> timestamp)
         const imageCacheBust = {};
         const PASSCODE_MAX_DIGITS = 10;
+        let totalRequestId = 0;
+
+        async function refreshManagedTotal() {
+            const requestId = ++totalRequestId;
+            const id = document.getElementById('filter-collection').value;
+            const target = document.getElementById('managed-total');
+            target.textContent = 'Carregando…';
+            try {
+                const response = await fetch(id ? `/api/collections/${encodeURIComponent(id)}` : '/api/stats');
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const data = await response.json();
+                if (requestId === totalRequestId) target.textContent = ManualValues.formatTotal(data);
+            } catch (_) {
+                if (requestId === totalRequestId) target.textContent = 'Indisponível';
+            }
+        }
 
         function cardImageSrc(card) {
             if (!card.image_url) return '';
@@ -207,6 +226,7 @@
         // Carregar cartas com paginação
         async function loadCards(page = 1) {
             currentPage = page;
+            refreshManagedTotal();
             const collectionId = document.getElementById('filter-collection').value;
             const search = document.getElementById('filter-search').value;
             const tipo = document.getElementById('filter-tipo').value;
@@ -254,6 +274,8 @@
                             <th>Nome</th>
                             <th>Tipo</th>
                             <th>Quantidade</th>
+                            <th>Compra por unidade</th>
+                            <th>Valor atual por unidade</th>
                             <th>Pass Code</th>
                             <th>Raridade</th>
                             <th>Ações</th>
@@ -278,9 +300,12 @@
                                     </span>
                                 </td>
                                 <td><span class="quantity-badge">${card.quantity}</span></td>
+                                <td>${escapeHtml(ManualValues.formatUnit(card.purchase_price))}</td>
+                                <td>${escapeHtml(ManualValues.formatUnit(card.current_value))}</td>
                                 <td>${card.card_number || '-'}</td>
                                 <td>${card.rarity || '-'}</td>
                                 <td class="actions-cell">
+                                    <button type="button" data-values-id="${card.id}" class="btn-sm btn-edit">💰 Valores</button>
                                     <button onclick="editCard(${card.id}, ${card.quantity})" class="btn-sm btn-edit">✏️ Qtd</button>
                                     <button onclick='editPassCode(${card.id}, ${JSON.stringify(card.card_number || '')})' class="btn-sm btn-edit">🔐 Pass</button>
                                     <button onclick="editCardName(${card.id}, ${escapeHtml(JSON.stringify(card.name || ''))})" class="btn-sm btn-edit">📝 Nome</button>
@@ -293,6 +318,11 @@
             `;
 
             container.innerHTML = table;
+            container.querySelectorAll('[data-values-id]').forEach(button => {
+                button.addEventListener('click', () => ManualValues.open('yugioh', button.dataset.valuesId, () => {
+                    loadCards(currentPage);
+                }));
+            });
         }
 
         // Exibir paginação
@@ -707,8 +737,10 @@
         }
 
         // Inicializar
-        loadCollections();
-        loadCards();
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCollections();
+            loadCards();
+        });
         
         // Adicionar listener para Enter no campo de busca
         document.getElementById('filter-search').addEventListener('keypress', function(e) {
@@ -814,6 +846,11 @@
             color: #111827;
             font-size: 0.9em;
             border: 1px solid #d1d5db;
+        }
+
+        .cards-table {
+            width: 100%;
+            overflow-x: auto;
         }
 
         .cards-table-elem {

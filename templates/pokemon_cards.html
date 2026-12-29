@@ -1,0 +1,27 @@
+<a class="game-button" href="{{ url_for('index', game='pokemon', year=selected_year) }}">← Voltar às coleções</a>
+<h2>Gerenciar cartas Pokémon</h2>
+<label for="pokemon-set-select">Coleção:</label>
+<select id="pokemon-set-select" aria-label="Selecionar coleção"></select>
+<h3 id="pokemon-set-name">Cartas da coleção</h3>
+<p>Total conhecido da coleção: <span id="pokemon-set-total" role="status">Carregando…</span></p>
+<label for="pokemon-search">Buscar carta:</label>
+<input id="pokemon-search" type="search" placeholder="Nome ou número da carta" disabled>
+<dialog id="pokemon-zoom" aria-labelledby="pokemon-zoom-title" tabindex="-1">
+    <h2 id="pokemon-zoom-title"></h2>
+    <img id="pokemon-zoom-image" class="pokemon-zoom-image" alt="">
+    <p id="pokemon-zoom-position"></p>
+    <p id="pokemon-zoom-quantity"></p>
+    <p id="pokemon-zoom-values"></p>
+    <p id="pokemon-zoom-error" role="alert"></p>
+    <div class="pokemon-zoom-actions">
+        <button type="button" id="pokemon-previous">← Anterior</button>
+        <button type="button" id="pokemon-next">Próxima →</button>
+    </div>
+    <div class="pokemon-zoom-actions">
+        <button type="button" id="pokemon-remove">−</button>
+        <button type="button" id="pokemon-add">+ Adicionar à coleção</button>
+        <button type="button" id="pokemon-edit-values">Editar valores</button>
+        <button type="button" id="pokemon-close">Fechar</button>
+    </div>
+    <p>Use as setas do teclado ou deslize para mudar de carta.</p>
+</dialog>

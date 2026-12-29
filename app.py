@@ -2,11 +2,18 @@ from flask import Flask, render_template, request, jsonify
 from models import db, Card, Collection
 import os
 import re
+import sqlite3
+import tempfile
+from contextlib import closing
 from datetime import datetime
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from pokemon_api import pokemon_api
+from money import parse_money, parse_quantity, totals
+from inventory import change_quantity
 
 app = Flask(__name__)
+app.register_blueprint(pokemon_api)
 
 # Configuração do banco de dados
 basedir = os.path.abspath(os.path.dirname(__file__))
@@ -30,6 +37,27 @@ def ensure_schema_updates():
         db.session.execute(text("ALTER TABLE collections ADD COLUMN folder_name VARCHAR(120) DEFAULT 'Sem Pasta'"))
         db.session.execute(text("UPDATE collections SET folder_name = 'Sem Pasta' WHERE folder_name IS NULL OR folder_name = ''"))
         db.session.commit()
+
+    # Serializa a deteccao e a migracao entre processos Flask/reloader.
+    db.session.execute(text("BEGIN IMMEDIATE"))
+    pokemon_columns = {col[1] for col in db.session.execute(text("PRAGMA table_info(pokemon_cards)"))}
+    missing = [col for col in ('purchase_price', 'current_value') if col not in pokemon_columns]
+    if pokemon_columns and missing:
+        # SQLite backup API inclui WAL; nunca substitui um backup anterior.
+        path = db.engine.url.database
+        if path and path != ':memory:' and os.path.isfile(path):
+            fd, backup = tempfile.mkstemp(prefix='tcg_pre_money_', suffix='.db',
+                                           dir=os.path.dirname(os.path.abspath(path)))
+            os.close(fd)
+            try:
+                with closing(sqlite3.connect(path)) as source, closing(sqlite3.connect(backup)) as target:
+                    source.backup(target)
+            except Exception:
+                os.unlink(backup)
+                raise
+        for col in missing:
+            db.session.execute(text(f'ALTER TABLE pokemon_cards ADD COLUMN {col} FLOAT'))
+    db.session.commit()
 
 # Cria as tabelas se não existirem
 with app.app_context():
@@ -86,19 +114,24 @@ def manage_cards():
 def get_collections():
     """Retorna todas as coleções"""
     collections = Collection.query.all()
-    return jsonify([c.to_dict() for c in collections])
+    grouped = {}
+    for collection_id, quantity, value in db.session.query(Card.collection_id, Card.quantity, Card.current_value):
+        grouped.setdefault(collection_id, []).append((quantity, value))
+    return jsonify([dict(c.to_dict(), **totals(grouped.get(c.id, []))) for c in collections])
 
 @app.route('/api/collections/<int:collection_id>', methods=['GET'])
 def get_collection(collection_id):
     """Retorna uma coleção específica por ID"""
     collection = Collection.query.get_or_404(collection_id)
-    return jsonify(collection.to_dict())
+    values = db.session.query(Card.quantity, Card.current_value).filter_by(collection_id=collection_id)
+    return jsonify(dict(collection.to_dict(), **totals(values)))
 
 @app.route('/api/collections/by-name/<collection_name>', methods=['GET'])
 def get_collection_by_name(collection_name):
     """Retorna uma coleção específica por nome"""
     collection = Collection.query.filter_by(name=collection_name).first_or_404()
-    return jsonify(collection.to_dict())
+    values = db.session.query(Card.quantity, Card.current_value).filter_by(collection_id=collection.id)
+    return jsonify(dict(collection.to_dict(), **totals(values)))
 
 @app.route('/api/collections', methods=['POST'])
 def add_collection():
@@ -270,12 +303,11 @@ def validate_card_payload(data):
         return None, 'Nome da carta e obrigatorio'
 
     try:
-        quantity = int(data.get('quantity', 0))
-    except (TypeError, ValueError):
-        return None, 'quantity deve ser um numero inteiro'
-
-    if quantity < 0:
-        return None, 'quantity nao pode ser negativo'
+        quantity = parse_quantity(data.get('quantity', 0))
+        purchase_price = parse_money(data.get('purchase_price'))
+        current_value = parse_money(data.get('current_value'))
+    except ValueError as exc:
+        return None, str(exc)
 
     normalized_pass_code = normalize_pass_code(data.get('card_number'))
 
@@ -298,8 +330,8 @@ def validate_card_payload(data):
         'language': data.get('language', 'Português'),
         'notes': data.get('notes'),
         'image_url': image_url,
-        'purchase_price': data.get('purchase_price'),
-        'current_value': data.get('current_value')
+        'purchase_price': purchase_price,
+        'current_value': current_value
     }
 
     return normalized, None
@@ -380,17 +412,17 @@ def add_cards_bulk():
 def update_card(card_id):
     """Atualiza uma carta existente"""
     card = Card.query.get_or_404(card_id)
-    data = request.get_json() or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'message': 'Payload invalido'}), 400
+
+    try:
+        parsed_quantity = parse_quantity(data['quantity']) if 'quantity' in data else None
+        prices = {key: parse_money(data[key]) for key in ('purchase_price', 'current_value') if key in data}
+    except ValueError as exc:
+        return jsonify({'message': str(exc)}), 400
 
     if 'quantity' in data:
-        try:
-            parsed_quantity = int(data.get('quantity'))
-        except (TypeError, ValueError):
-            return jsonify({'message': 'Quantidade deve ser um numero inteiro'}), 400
-
-        if parsed_quantity < 0:
-            return jsonify({'message': 'Quantidade nao pode ser negativa'}), 400
-
         card.quantity = parsed_quantity
     
     card.name = data.get('name', card.name)
@@ -405,8 +437,8 @@ def update_card(card_id):
     card.notes = data.get('notes', card.notes)
     if 'image_url' in data:
         card.image_url = (data.get('image_url') or '').strip() or None
-    card.purchase_price = data.get('purchase_price', card.purchase_price)
-    card.current_value = data.get('current_value', card.current_value)
+    for key, value in prices.items():
+        setattr(card, key, value)
 
     if 'card_number' in data:
         normalized_pass_code = normalize_pass_code(data.get('card_number'))
@@ -581,21 +613,12 @@ def update_card_name(card_id):
 @app.route('/api/cards/<int:card_id>/increment', methods=['POST'])
 def increment_card_quantity(card_id):
     """Incrementa a quantidade de uma carta"""
-    card = Card.query.get_or_404(card_id)
-    card.quantity += 1
-    db.session.commit()
-    
-    return jsonify(card.to_dict())
+    return change_quantity(Card, card_id, 1)
 
 @app.route('/api/cards/<int:card_id>/decrement', methods=['POST'])
 def decrement_card_quantity(card_id):
     """Decrementa a quantidade de uma carta"""
-    card = Card.query.get_or_404(card_id)
-    if card.quantity > 0:
-        card.quantity -= 1
-    db.session.commit()
-    
-    return jsonify(card.to_dict())
+    return change_quantity(Card, card_id, -1)
 
 @app.route('/api/cards/<int:card_id>/toggle-origem', methods=['POST'])
 def toggle_card_origem(card_id):
@@ -614,13 +637,13 @@ def get_stats():
     """Retorna estatísticas da coleção"""
     total_cards = db.session.query(db.func.sum(Card.quantity)).scalar() or 0
     unique_cards = Card.query.count()
-    total_value = db.session.query(db.func.sum(Card.current_value * Card.quantity)).scalar() or 0
+    values = totals(db.session.query(Card.quantity, Card.current_value))
     total_collections = Collection.query.count()
     
     return jsonify({
         'total_cards': int(total_cards),
         'unique_cards': unique_cards,
-        'total_value': float(total_value),
+        **values,
         'total_collections': total_collections
     })
 

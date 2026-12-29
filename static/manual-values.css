@@ -1,0 +1,14 @@
+.manual-values-dialog {
+    width: min(94vw, 460px);
+    max-height: 90vh;
+    border: 0;
+    border-radius: 16px;
+    padding: 20px;
+    color: #24213b;
+}
+.manual-values-dialog::backdrop { background: rgba(0, 0, 0, .8); }
+.manual-values-dialog label { display: block; margin-top: 12px; }
+.manual-values-dialog input { box-sizing: border-box; width: 100%; padding: 10px; }
+.manual-values-error { color: #a00000; }
+.manual-values-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.manual-values-actions button { padding: 10px; }

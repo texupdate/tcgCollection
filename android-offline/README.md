@@ -15,8 +15,9 @@ Projeto Android para usar a colecao com base inicial local e imagens remotas.
 
 ## Telas do app (Jetpack Compose)
 
-- **Launcher** (`ui/LauncherScreen.kt`): tela inicial com acesso a Pastas, Cartas das colecoes e Gerenciar cartas.
-- **Pastas** (`ui/FoldersScreen.kt`): escolhe uma pasta, filtra cartas por nome/passcode e permite ampliar e navegar pelas cartas filtradas.
+- **Escolha de jogo** (`ui/PokemonNavigationScreens.kt`): abre Yu-Gi-Oh! ou Pokémon.
+- **Launcher Yu-Gi-Oh!** (`ui/LauncherScreen.kt`): acesso a Coleções, Cartas das coleções e Gerenciar cartas.
+- **Pokémon** (`ui/PokemonRoutes.kt` e `ui/PokemonNavigationScreens.kt`): expansões por ano, gerenciamento/pesquisa de cartas e resumo de total conhecido. O detalhe da carta permite ajustar quantidade com `+`/`−`, navegar por botões ou deslize e editar valores manuais por unidade; notas não são editáveis nessas telas. Veja [README_POKEMON.md](../README_POKEMON.md).
 - **Cartas das colecoes** (`ui/MainScreen.kt`): escolhe a colecao, busca por nome/passcode e controla quantidades.
 - **Gerenciar cartas** (`ui/ManageCardsScreen.kt`): busca global por nome/passcode e lista paginada de 50 cartas.
 - **Colecoes** (`ui/CollectionsScreen.kt`): lista plana (sem agrupar por pasta) com busca por nome/pasta.
@@ -36,16 +37,18 @@ Projeto Android para usar a colecao com base inicial local e imagens remotas.
 
 ## Navegacao e busca
 
-- O launcher abre as telas **Pastas**, **Cartas das colecoes** e **Gerenciar cartas**.
-- Pastas e cartas da colecao permitem buscar cartas pelo nome ou passcode; ao ampliar uma carta, deslize a imagem horizontalmente para navegar na lista filtrada.
+- Após escolher Yu-Gi-Oh!, o launcher abre **Coleções**, **Cartas das coleções** e **Gerenciar cartas**; a escolha de jogo também mostra o total conhecido de cada jogo.
+- Cartas da colecao permite buscar cartas pelo nome ou passcode.
 - Gerenciar cartas busca em todas as colecoes e mostra 50 cartas por pagina, com navegacao anterior/proxima.
+- Em Pokémon, a lista de cartas é paginada em grupos de 50; os totais usam quantidade × valor atual informado e mostram separadamente cópias sem valor atual. O preço de compra não entra no total.
 
 ## Passo a passo
 
 1. Atualize a base Flask normalmente.
 2. Exporte a seed compartilhada:
    - `python outros/export_offline_seed.py`
-3. Copie ou atualize `android-offline/app/src/main/assets/offline_seed.json`.
+   - Use a exportação completa somente com os dados Yu-Gi-Oh corretos no banco; para atualizar só Pokémon, acrescente `--pokemon-only`.
+3. Execute `python outros/sync_android_offline_assets.py`.
 4. Abra a pasta `android-offline` no Android Studio.
 5. Aguarde Gradle Sync.
 6. Gere o APK debug:
@@ -102,6 +105,6 @@ gradlew.bat :app:assembleDebug
 ## Observacoes
 
 - O app Android usa Room/SQLite local para a base inicial.
-- As imagens sao carregadas por URL remota usando o numero da carta.
-- Se faltar imagem, o app mostra placeholder.
+- As imagens são remotas e dependem de rede ou cache; cartas Pokémon continuam visíveis sem imagem.
 - O backend Android e local (Room/SQLite), separado do Flask.
+- Room está no schema v3: migrações v1→v2 e v2→v3 são aditivas. Testes Robolectric cobrem migrações simuladas, merge/rollback e preços; testes unitários também cobrem validação de valores. A implementação não foi validada em emulador ou dispositivo.

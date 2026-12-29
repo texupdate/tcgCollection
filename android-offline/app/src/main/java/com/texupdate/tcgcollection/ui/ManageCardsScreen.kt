@@ -73,6 +73,7 @@ fun ManageCardsScreen(onBack: () -> Unit, vm: MainViewModel = viewModel()) {
             Image(painterResource(R.drawable.yugioh_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
             Column(Modifier.fillMaxSize().padding(innerPadding).padding(12.dp)) {
+                ManualTotalText("yugioh", color = Color.White)
                 OutlinedTextField(
                     value = state.managedCardsQuery,
                     onValueChange = vm::setManagedCardsQuery,
